@@ -46,24 +46,49 @@ export interface TransitSnapshot {
   timestamp: number;
 }
 
-// Helper to get backend URL dynamically
+// ─── Backend URL Configuration ────────────────────────────────────────────────
+// Set NEXT_PUBLIC_BACKEND_URL in your .env.local for local dev (optional).
+// On Firebase Hosting (production) this points to the Render-deployed backend.
+const RENDER_BACKEND_URL = "https://lalpari-live-backend.onrender.com";
+
+// List of hostnames that should talk to localhost:8000 (local dev)
+const LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "0.0.0.0"];
+
 export function getBackendBaseUrl(): string {
-  if (typeof window !== "undefined") {
-    // If running on custom port or local network, connect to backend at port 8000
-    const host = window.location.hostname || "localhost";
-    return `http://${host}:8000`;
+  // Server-side rendering: always use env override or localhost
+  if (typeof window === "undefined") {
+    return process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:8000";
   }
-  return "http://localhost:8000";
+
+  // Explicit env override (set NEXT_PUBLIC_BACKEND_URL=http://192.168.x.x:8000 for LAN dev)
+  if (process.env.NEXT_PUBLIC_BACKEND_URL) {
+    return process.env.NEXT_PUBLIC_BACKEND_URL;
+  }
+
+  const host = window.location.hostname;
+
+  // Local development
+  if (LOCAL_HOSTNAMES.includes(host)) {
+    return "http://localhost:8000";
+  }
+
+  // Production / Firebase Hosting → use cloud backend
+  return RENDER_BACKEND_URL;
 }
 
 export function getWebSocketUrl(): string {
-  if (typeof window !== "undefined") {
-    const host = window.location.hostname || "localhost";
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    return `${protocol}//${host}:8000/ws/live`;
-  }
-  return "ws://localhost:8000/ws/live";
+  const base = getBackendBaseUrl();
+  // Convert http/https → ws/wss correctly (fixes Mixed Content on HTTPS)
+  const wsUrl = base.replace(/^http/, "ws");
+  return `${wsUrl}/ws/live`;
 }
+
+export function getDriverWebSocketUrl(busId: string): string {
+  const base = getBackendBaseUrl();
+  const wsUrl = base.replace(/^http/, "ws");
+  return `${wsUrl}/ws/driver/${busId}`;
+}
+
 
 export const DEMO_BUSES = [
   { id: "MH-17-4521", label: "MH-17-4521 (Sangamner - AVCOE Express)" },
