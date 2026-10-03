@@ -124,8 +124,10 @@ export default function CommuterLivePage() {
     let reconnectTimeout: any = null;
 
     const connectWs = () => {
+      const url = getWebSocketUrl();
+      if (!url) return;
       try {
-        ws = new WebSocket(getWebSocketUrl());
+        ws = new WebSocket(url);
         ws.onopen = () => setConnected(true);
         ws.onmessage = (event) => {
           try {

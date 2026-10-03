@@ -60,7 +60,7 @@ export function getBackendBaseUrl(): string {
     return process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:8000";
   }
 
-  // Explicit env override (set NEXT_PUBLIC_BACKEND_URL=http://192.168.x.x:8000 for LAN dev)
+  // Explicit env override (set NEXT_PUBLIC_BACKEND_URL=... for custom backend)
   if (process.env.NEXT_PUBLIC_BACKEND_URL) {
     return process.env.NEXT_PUBLIC_BACKEND_URL;
   }
@@ -72,13 +72,13 @@ export function getBackendBaseUrl(): string {
     return "http://localhost:8000";
   }
 
-  // Production / Firebase Hosting → use cloud backend
-  return RENDER_BACKEND_URL;
+  // Production / Firebase Hosting: Firebase Realtime Database handles real-time cloud sync
+  return "";
 }
 
-export function getWebSocketUrl(): string {
+export function getWebSocketUrl(): string | null {
   const base = getBackendBaseUrl();
-  // Convert http/https → ws/wss correctly (fixes Mixed Content on HTTPS)
+  if (!base) return null;
   const wsUrl = base.replace(/^http/, "ws");
   return `${wsUrl}/ws/live`;
 }
