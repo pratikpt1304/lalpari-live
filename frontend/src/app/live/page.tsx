@@ -6,6 +6,8 @@ import {
   Stop,
   BusState,
   TransitSnapshot,
+  DEFAULT_STOPS,
+  DEFAULT_BUSES,
   getBackendBaseUrl,
   getWebSocketUrl,
 } from "../../config";
@@ -29,9 +31,12 @@ import {
   Search,
   Filter,
   CheckCircle2,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import Link from "next/link";
 import TopNav from "../../components/TopNav";
+import { useLanguage } from "../../lib/LanguageContext";
 
 // Dynamic import of Leaflet map to disable SSR
 const TransitMap = dynamic(() => import("../../components/TransitMap"), {
@@ -48,8 +53,9 @@ const TransitMap = dynamic(() => import("../../components/TransitMap"), {
 });
 
 export default function CommuterLivePage() {
-  const [stops, setStops] = useState<Stop[]>([]);
-  const [buses, setBuses] = useState<Record<string, BusState>>({});
+  const { t, language, formatStopName, isSpeaking, speakAnnouncement, stopSpeaking } = useLanguage();
+  const [stops, setStops] = useState<Stop[]>(DEFAULT_STOPS);
+  const [buses, setBuses] = useState<Record<string, BusState>>(DEFAULT_BUSES);
   const [selectedStopId, setSelectedStopId] = useState<string>("STOP_2"); // Default to Delhi Naka
   const [connected, setConnected] = useState<boolean>(false);
   const [demoMode, setDemoMode] = useState<boolean>(true);
@@ -177,16 +183,16 @@ export default function CommuterLivePage() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base sm:text-lg font-black tracking-tight text-white">
-                  LalPari Live Commuter Radar
+                  {t.live_hero_title}
                 </h1>
                 <span className="text-[10px] bg-red-600/30 text-red-300 border border-red-500/40 px-2 py-0.5 rounded-full font-bold">
-                  MSRTC Sangamner
+                  {t.nav_brand_tag} Sangamner
                 </span>
               </div>
               <p className="text-xs text-slate-400 flex items-center gap-1.5">
-                <span>ST Stand ➔ Delhi Naka ➔ Amrutvahini College</span>
+                <span>{t.live_corridor_label}</span>
                 <span className="text-slate-600">&bull;</span>
-                <span className="text-slate-400">६ थांबे (6 Corridor Stops)</span>
+                <span className="text-slate-400">{stops.length} {t.live_tab_stops}</span>
               </p>
             </div>
           </div>
@@ -209,12 +215,12 @@ export default function CommuterLivePage() {
               {soundEnabled ? (
                 <>
                   <Bell className="w-3.5 h-3.5 text-blue-400 animate-bounce" />
-                  <span>Chime ON</span>
+                  <span>{t.live_sound_on}</span>
                 </>
               ) : (
                 <>
                   <BellOff className="w-3.5 h-3.5" />
-                  <span>Chime OFF</span>
+                  <span>{t.live_sound_off}</span>
                 </>
               )}
             </button>
@@ -225,7 +231,7 @@ export default function CommuterLivePage() {
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1.5"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span>{copiedLink ? "Copied!" : "Share"}</span>
+              <span>{copiedLink ? t.live_copied : t.live_share_link}</span>
             </button>
 
             {/* Live Telemetry Pill */}
@@ -236,26 +242,9 @@ export default function CommuterLivePage() {
                 }`}
               />
               <span className={connected ? "text-emerald-400 font-bold" : "text-red-400 font-bold"}>
-                {connected ? "LIVE GPS" : "OFFLINE"}
+                {connected ? t.live_status_live : "OFFLINE"}
               </span>
             </div>
-
-            {/* Demo Toggle */}
-            {demoMode ? (
-              <button
-                onClick={() => setDemoMode(false)}
-                className="bg-amber-500/10 text-amber-300 border border-amber-500/30 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold hover:bg-amber-500/20 transition hidden md:inline-flex"
-              >
-                DEMO: simulated ✕
-              </button>
-            ) : (
-              <button
-                onClick={() => setDemoMode(true)}
-                className="text-slate-500 text-[11px] hover:text-slate-300 transition hidden md:inline-flex"
-              >
-                Enable Demo Tag
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -271,7 +260,7 @@ export default function CommuterLivePage() {
           }`}
         >
           <Clock className="w-3.5 h-3.5" />
-          <span>Live Arrivals</span>
+          <span>{t.live_tab_arrivals}</span>
         </button>
         <button
           onClick={() => setMobileTab("MAP")}
@@ -282,7 +271,7 @@ export default function CommuterLivePage() {
           }`}
         >
           <Compass className="w-3.5 h-3.5" />
-          <span>GIS Map</span>
+          <span>{t.live_tab_map}</span>
         </button>
         <button
           onClick={() => setMobileTab("STOPS")}
@@ -293,7 +282,7 @@ export default function CommuterLivePage() {
           }`}
         >
           <MapPin className="w-3.5 h-3.5" />
-          <span>Stops ({stops.length})</span>
+          <span>{t.live_tab_stops} ({stops.length})</span>
         </button>
       </div>
 
@@ -311,10 +300,10 @@ export default function CommuterLivePage() {
             <div className="flex items-center justify-between">
               <label htmlFor="stop-select" className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-[#E11D2A]" />
-                Your Boarding Stop (तुमचा थांबा)
+                {t.live_select_stop_label}
               </label>
               <span className="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full font-mono">
-                {stops.length} Corridor Stops
+                {stops.length} {t.live_tab_stops}
               </span>
             </div>
 
@@ -328,7 +317,7 @@ export default function CommuterLivePage() {
               >
                 {stops.map((stop) => (
                   <option key={stop.id} value={stop.id} className="bg-slate-900 text-white py-1">
-                    {stop.sequence}. {stop.name}
+                    {stop.sequence}. {formatStopName(stop.name)}
                   </option>
                 ))}
               </select>
@@ -337,11 +326,11 @@ export default function CommuterLivePage() {
             {/* Stop summary pill */}
             <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80 flex items-center justify-between text-xs">
               <div className="truncate">
-                <span className="text-slate-400 text-[11px]">Selected: </span>
-                <strong className="text-white font-bold">{selectedStop?.name}</strong>
+                <span className="text-slate-400 text-[11px]">{t.live_select_stop_label}: </span>
+                <strong className="text-white font-bold">{formatStopName(selectedStop?.name)}</strong>
               </div>
               <span className="text-[10px] text-red-400 font-mono font-bold shrink-0">
-                Stop #{selectedStop?.sequence} of {stops.length}
+                #{selectedStop?.sequence} / {stops.length}
               </span>
             </div>
           </div>
@@ -351,7 +340,7 @@ export default function CommuterLivePage() {
             <div className="flex items-center justify-between px-1">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <Radio className="w-3.5 h-3.5 text-red-500 animate-pulse" />
-                Live Approaching Buses (थेट बसेस)
+                {t.live_hero_title}
               </h2>
               <span className="text-[10px] font-mono text-slate-400">
                 sync {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
@@ -361,8 +350,8 @@ export default function CommuterLivePage() {
             {busList.length === 0 ? (
               <div className="bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-800 text-center space-y-2">
                 <Bus className="w-8 h-8 text-slate-600 mx-auto animate-pulse" />
-                <p className="text-sm font-bold text-slate-300">Waiting for live bus signals...</p>
-                <p className="text-xs text-slate-500">Ensure the route simulator or driver cockpit is active.</p>
+                <p className="text-sm font-bold text-slate-300">{t.loading}</p>
+                <p className="text-xs text-slate-500">Connecting to telemetry network...</p>
               </div>
             ) : (
               busList.map((bus) => {
@@ -370,6 +359,7 @@ export default function CommuterLivePage() {
                 const isPassed = eta === 0.0;
                 const crowd = bus.crowd_level;
                 const occ = Math.round(bus.occupancy_pct);
+                const crowdText = crowd === "GREEN" ? t.live_crowd_green : crowd === "YELLOW" ? t.live_crowd_yellow : t.live_crowd_red;
 
                 return (
                   <div
@@ -392,7 +382,7 @@ export default function CommuterLivePage() {
                             </span>
                           </div>
                           <span className="text-xs text-slate-400 block">
-                            {bus.route_short_name} &bull; Sangamner ST
+                            {bus.route_short_name} &bull; {formatStopName("Sangamner ST Stand")}
                           </span>
                         </div>
                       </div>
@@ -408,52 +398,79 @@ export default function CommuterLivePage() {
                         }`}
                       >
                         <Users className="w-3.5 h-3.5" />
-                        <span>{occ}% Full</span>
-                        <span className="text-[10px] opacity-75 font-normal">
-                          ({crowd === "GREEN" ? "Seats Free" : crowd === "YELLOW" ? "Medium" : "Crowded"})
+                        <span>{occ}%</span>
+                        <span className="text-[10px] opacity-90 font-medium">
+                          ({crowdText})
                         </span>
                       </div>
                     </div>
 
-                    {/* ETA Hero Highlight Card */}
-                    <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800/90 flex items-center justify-between">
+                    {/* ETA Hero Highlight Card with Voice Announcement Button */}
+                    <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center space-x-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center shrink-0">
                           <Clock className="w-4 h-4" />
                         </div>
                         <div>
                           <span className="text-xs text-slate-400 font-medium block">
-                            Estimated Arrival (अंदाजे वेळ):
+                            {t.live_arriving_in}:
                           </span>
                           <span className="text-xs font-semibold text-slate-300">
-                            At {selectedStop?.name}
+                            {formatStopName(selectedStop?.name)}
                           </span>
                         </div>
                       </div>
 
-                      <div>
-                        {isPassed ? (
-                          <span className="text-xs font-bold text-slate-400 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
-                            Passed Stop
-                          </span>
-                        ) : eta !== undefined ? (
-                          <div className="text-right">
-                            <span className="text-2xl font-black text-blue-400 tracking-tight">
-                              {eta < 1 ? "< 1" : eta.toFixed(1)}
+                      <div className="flex items-center justify-between sm:justify-end gap-2.5">
+                        {/* Voice Announcement Button (Speaks in Marathi or English) */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const minutes = Math.max(1, Math.round(eta ?? 2));
+                            const stopTitle = formatStopName(selectedStop?.name || "थांबा");
+                            const announcement = t.live_voice_announcement_template(
+                              bus.bus_id,
+                              stopTitle,
+                              minutes,
+                              crowdText
+                            );
+                            speakAnnouncement(announcement);
+                          }}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm border ${
+                            isSpeaking
+                              ? "bg-amber-500/25 text-amber-300 border-amber-500/50 animate-pulse"
+                              : "bg-red-600/20 text-red-300 border-red-500/40 hover:bg-red-600/30 hover:text-white"
+                          }`}
+                          title="Click to hear spoken arrival announcement"
+                        >
+                          <Volume2 className={`w-3.5 h-3.5 shrink-0 ${isSpeaking ? "text-amber-400 animate-spin" : "text-red-400"}`} />
+                          <span>{isSpeaking ? t.live_voice_speaking : t.live_voice_alert_btn}</span>
+                        </button>
+
+                        <div>
+                          {isPassed ? (
+                            <span className="text-xs font-bold text-slate-400 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                              Passed
                             </span>
-                            <span className="text-xs font-bold text-blue-400 ml-1">mins</span>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-slate-500">Calculating...</span>
-                        )}
+                          ) : eta !== undefined ? (
+                            <div className="text-right">
+                              <span className="text-2xl font-black text-blue-400 tracking-tight">
+                                {eta < 1 ? "< 1" : eta.toFixed(1)}
+                              </span>
+                              <span className="text-xs font-bold text-blue-400 ml-1">{t.mins}</span>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-500">{t.loading}</span>
+                          )}
+                        </div>
                       </div>
                     </div>
 
                     {/* Visual Passenger Capacity Progress Bar */}
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium">
-                        <span>Passenger Load: <strong>{bus.boarded}</strong> / {bus.capacity} seats</span>
-                        <span className="font-mono">{occ}% Occupied</span>
+                        <span>{t.live_occupancy}: <strong>{bus.boarded}</strong> / {bus.capacity}</span>
+                        <span className="font-mono">{occ}%</span>
                       </div>
                       <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5">
                         <div
@@ -473,13 +490,13 @@ export default function CommuterLivePage() {
                     <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-800/80 text-slate-300">
                       <div className="flex items-center gap-1.5 truncate">
                         <Navigation2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                        <span className="text-slate-400 truncate">Next: </span>
-                        <strong className="text-white truncate">{bus.next_stop}</strong>
+                        <span className="text-slate-400 truncate">{t.live_next_stop}: </span>
+                        <strong className="text-white truncate">{formatStopName(bus.next_stop)}</strong>
                       </div>
                       <div className="flex items-center justify-end gap-1.5 font-mono">
                         <Gauge className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                        <span className="text-slate-400">Speed: </span>
-                        <strong className="text-blue-300">{bus.speed} km/h</strong>
+                        <span className="text-slate-400">{t.live_speed}: </span>
+                        <strong className="text-blue-300">{bus.speed} {t.kmh}</strong>
                       </div>
                     </div>
                   </div>
@@ -488,14 +505,14 @@ export default function CommuterLivePage() {
             )}
           </div>
 
-          {/* Quick Corridor Timeline (Mobile list or desktop bottom) */}
+          {/* Quick Corridor Timeline */}
           <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-xl space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                 <Compass className="w-3.5 h-3.5 text-[#E11D2A]" />
-                Corridor Waypoints (मार्ग थांबे)
+                {t.live_corridor_timeline}
               </h3>
-              <span className="text-[10px] text-slate-500">Tap to inspect ETA</span>
+              <span className="text-[10px] text-slate-500">{stops.length} {t.live_tab_stops}</span>
             </div>
 
             <div className="space-y-1.5">
@@ -523,13 +540,13 @@ export default function CommuterLivePage() {
                       >
                         {idx + 1}
                       </span>
-                      <span className="truncate">{stop.name}</span>
+                      <span className="truncate">{formatStopName(stop.name)}</span>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
                       {busAtStop && (
                         <span className="text-[10px] bg-red-600/30 text-red-300 border border-red-500/40 px-2 py-0.5 rounded-full font-bold">
-                          Approaching
+                          {t.active}
                         </span>
                       )}
                       <ChevronRight className="w-3.5 h-3.5 text-slate-500" />

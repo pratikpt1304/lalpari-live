@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { MapPin, Radio, ShieldAlert, LogIn, LogOut, UserCheck } from "lucide-react";
+import { MapPin, Radio, ShieldAlert, LogIn, LogOut, UserCheck, Languages } from "lucide-react";
+import { useLanguage } from "../lib/LanguageContext";
 
 interface SessionData {
   authenticated: boolean;
@@ -15,6 +16,7 @@ interface SessionData {
 export default function TopNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const { language, toggleLanguage, t } = useLanguage();
   const [session, setSession] = useState<SessionData>({ authenticated: false });
   const [loggingOut, setLoggingOut] = useState<boolean>(false);
 
@@ -76,14 +78,14 @@ export default function TopNav() {
   };
 
   const navLinks = [
-    { href: "/live", label: "Live Map", icon: MapPin, isLive: true },
-    { href: "/driver", label: "Driver", icon: Radio },
-    { href: "/depot", label: "Depot", icon: ShieldAlert },
+    { href: "/live", label: t.nav_live, icon: MapPin, isLive: true },
+    { href: "/driver", label: t.nav_driver, icon: Radio },
+    { href: "/depot", label: t.nav_depot, icon: ShieldAlert },
   ];
 
   return (
     <nav className="w-full bg-[#0F172A] border-b border-slate-800 text-white sticky top-0 z-50 shadow-md">
-      <div className="max-w-6xl mx-auto px-3.5 py-2 flex items-center justify-between gap-2">
+      <div className="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
         {/* Brand Logo -> Links to / */}
         <Link
           href="/"
@@ -105,7 +107,7 @@ export default function TopNav() {
               LalPari<span className="text-[#E11D2A]">Live</span>
             </span>
             <span className="hidden sm:inline-block text-[9px] bg-red-500/20 text-red-300 border border-red-500/40 px-1.5 py-0.2 rounded font-bold uppercase tracking-wider">
-              MSRTC
+              {t.nav_brand_tag}
             </span>
           </div>
         </Link>
@@ -139,6 +141,19 @@ export default function TopNav() {
 
           <div className="h-4 w-px bg-slate-700 mx-1 shrink-0" />
 
+          {/* Language Switcher Pill (EN <-> मराठी) */}
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 transition-all focus:outline-none focus:ring-2 focus:ring-amber-400 whitespace-nowrap"
+            title={language === "en" ? "मराठी भाषेत बदला" : "Switch to English"}
+          >
+            <Languages className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span className="font-semibold">{language === "en" ? "मराठी" : "English"}</span>
+          </button>
+
+          <div className="h-4 w-px bg-slate-700 mx-0.5 shrink-0" />
+
           {/* Auth Button: Login vs Role-Logout */}
           {session.authenticated ? (
             <div className="flex items-center gap-1.5 shrink-0">
@@ -162,7 +177,7 @@ export default function TopNav() {
                   <span className="inline md:hidden text-[10px] uppercase font-bold mr-1 text-slate-300">
                     {session.role === "driver" ? "Driver" : "Depot"}
                   </span>
-                  Logout
+                  {t.nav_logout}
                 </span>
               </button>
             </div>
@@ -176,7 +191,7 @@ export default function TopNav() {
               }`}
             >
               <LogIn className="w-3.5 h-3.5 text-slate-400" />
-              <span>Login</span>
+              <span>{t.nav_login}</span>
             </Link>
           )}
         </div>

@@ -70,3 +70,41 @@ export const DEMO_BUSES = [
   { id: "MH-17-2104", label: "MH-17-2104 (Akole Bypass Feeder)" },
   { id: "MH-17-8899", label: "MH-17-8899 (Nashik Highway Special)" },
 ];
+
+export const DEFAULT_STOPS: Stop[] = [
+  { id: "STOP_1", name: "Sangamner ST Stand", lat: 19.5768, lng: 74.2096, sequence: 1 },
+  { id: "STOP_2", name: "Delhi Naka", lat: 19.5824, lng: 74.2122, sequence: 2 },
+  { id: "STOP_3", name: "Akole Bypass", lat: 19.5891, lng: 74.2145, sequence: 3 },
+  { id: "STOP_4", name: "Ghulewadi Phata", lat: 19.5962, lng: 74.2188, sequence: 4 },
+  { id: "STOP_5", name: "Amrutvahini Campus", lat: 19.6052, lng: 74.2255, sequence: 5 },
+];
+
+export const DEFAULT_BUSES: Record<string, BusState> = {
+  "MH-17-4521": {
+    bus_id: "MH-17-4521",
+    label: "MH-17-4521 (Sangamner - AVCOE Express)",
+    route_id: "ROUTE_1",
+    route_name: "Sangamner ST Stand -> Amrutvahini College",
+    route_short_name: "Sangamner ST ➔ AVCOE",
+    lat: 19.5855,
+    lng: 74.2132,
+    speed: 34.5,
+    smoothed_speed: 32.0,
+    capacity: 50,
+    boarded: 22,
+    deboarded: 4,
+    occupancy_pct: 36.0,
+    crowd_level: "GREEN",
+    etas: {
+      "STOP_1": 0.0,
+      "STOP_2": 1.2,
+      "STOP_3": 3.8,
+      "STOP_4": 6.5,
+      "STOP_5": 9.4,
+    },
+    next_stop: "Akole Bypass",
+    next_stop_id: "STOP_3",
+    status: "EN_ROUTE",
+    last_update: Date.now(),
+  },
+};

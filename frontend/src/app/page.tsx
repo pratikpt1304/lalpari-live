@@ -22,8 +22,10 @@ import {
   QrCode,
   ExternalLink,
 } from "lucide-react";
+import { useLanguage } from "../lib/LanguageContext";
 
 export default function LandingPage() {
+  const { t, language } = useLanguage();
   const [baseUrl, setBaseUrl] = useState<string>("http://localhost:3000");
   const [badgeCycleIndex, setBadgeCycleIndex] = useState<number>(0);
 
@@ -48,24 +50,24 @@ export default function LandingPage() {
   const badgeStates = [
     {
       level: "GREEN",
-      label: "Seats available",
-      pct: "38% Full",
+      label: t.live_crowd_green,
+      pct: "38%",
       bg: "bg-emerald-50 text-emerald-800 border-emerald-300",
       dot: "bg-emerald-500",
       iconColor: "text-emerald-600",
     },
     {
       level: "YELLOW",
-      label: "Filling up",
-      pct: "66% Full",
+      label: t.live_crowd_yellow,
+      pct: "66%",
       bg: "bg-amber-50 text-amber-800 border-amber-300",
       dot: "bg-amber-500",
       iconColor: "text-amber-600",
     },
     {
       level: "RED",
-      label: "Overcrowded",
-      pct: "88% Full",
+      label: t.live_crowd_red,
+      pct: "88%",
       bg: "bg-red-50 text-red-800 border-red-300",
       dot: "bg-red-500",
       iconColor: "text-red-600",
@@ -93,21 +95,17 @@ export default function LandingPage() {
               {/* Civic Tagline Pill */}
               <div className="inline-flex items-center space-x-2 bg-red-50 border border-red-200/80 px-3 py-1 rounded-full text-xs font-semibold text-[#E11D2A]">
                 <span className="w-2 h-2 rounded-full bg-[#E11D2A] animate-pulse" />
-                <span>AI-THON 2.0 &bull; Track 17: Smart Cities</span>
+                <span>{t.hero_live_badge}</span>
               </div>
 
               {/* Main Headline */}
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#0F172A] leading-[1.15]">
-                Know where your bus is,{" "}
-                <span className="text-[#E11D2A] underline decoration-red-200 decoration-wavy underline-offset-4">
-                  and how full it is.
-                </span>
+                {t.hero_headline}
               </h1>
 
               {/* Subline */}
               <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-xl">
-                Live bus tracking and crowd levels for semi-urban commuters,
-                starting with Maharashtra&apos;s Sangamner MSRTC corridor.
+                {t.hero_subline}
               </p>
 
               {/* Call to Action Buttons */}
@@ -117,7 +115,7 @@ export default function LandingPage() {
                   className="inline-flex items-center justify-center space-x-2.5 bg-[#E11D2A] hover:bg-[#c81925] active:scale-[0.98] text-white font-bold text-base px-6 py-3.5 rounded-xl shadow-lg shadow-red-600/25 transition-all focus:outline-none focus:ring-4 focus:ring-red-200"
                 >
                   <Bus className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>Open Live Map</span>
+                  <span>{t.hero_cta_live}</span>
                   <ArrowRight className="w-4 h-4 shrink-0 ml-1" aria-hidden="true" />
                 </Link>
 
@@ -126,7 +124,7 @@ export default function LandingPage() {
                   className="inline-flex items-center justify-center space-x-2 bg-white hover:bg-slate-50 active:scale-[0.98] text-[#0F172A] border-2 border-slate-300 hover:border-slate-400 font-bold text-base px-6 py-3.5 rounded-xl transition-all focus:outline-none focus:ring-4 focus:ring-slate-200"
                 >
                   <ShieldAlert className="w-5 h-5 text-slate-700 shrink-0" aria-hidden="true" />
-                  <span>Depot Dashboard</span>
+                  <span>{t.hero_cta_depot}</span>
                 </Link>
               </div>
 
