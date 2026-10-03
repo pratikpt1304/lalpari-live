@@ -150,8 +150,10 @@ export default function DepotDashboardPage() {
 
     // 2. Fetch local backend initial snapshot if available
     const fetchInitial = async () => {
+      const base = getBackendBaseUrl();
+      if (!base) return;
       try {
-        const res = await fetch(`${getBackendBaseUrl()}/api/state`);
+        const res = await fetch(`${base}/api/state`);
         if (res.ok) {
           const data: TransitSnapshot = await res.json();
           if (data.stops?.length) setStops(data.stops);

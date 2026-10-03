@@ -106,8 +106,10 @@ export default function CommuterLivePage() {
 
     // 2. Fetch initial snapshot from local backend if running
     const fetchInitial = async () => {
+      const base = getBackendBaseUrl();
+      if (!base) return;
       try {
-        const res = await fetch(`${getBackendBaseUrl()}/api/state`);
+        const res = await fetch(`${base}/api/state`);
         if (res.ok) {
           const data: TransitSnapshot = await res.json();
           if (data.stops?.length) setStops(data.stops);
