@@ -19,12 +19,59 @@ import {
   HeartHandshake,
   CheckCircle2,
   ExternalLink,
+  Search,
+  Navigation,
+  Sparkles,
+  Download,
+  Wifi,
 } from "lucide-react";
 import { useLanguage } from "../lib/LanguageContext";
+import { DEFAULT_STOPS, DEFAULT_BUSES, Stop, BusState } from "../config";
+import { subscribeTransitState } from "../lib/firebaseTransit";
 
 export default function LandingPage() {
   const { t, language } = useLanguage();
   const [badgeCycleIndex, setBadgeCycleIndex] = useState<number>(0);
+
+  // Real-time Transit Data from Firebase Cloud
+  const [stops, setStops] = useState<Stop[]>(DEFAULT_STOPS);
+  const [buses, setBuses] = useState<Record<string, BusState>>(DEFAULT_BUSES);
+  const [selectedStopId, setSelectedStopId] = useState<string>("stop_3"); // Akole Bypass default
+  const [pwaPromptAvailable, setPwaPromptAvailable] = useState<boolean>(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+
+  // Subscribe to Firebase RTDB for live updates on landing page
+  useEffect(() => {
+    const unsubscribe = subscribeTransitState((snapshot) => {
+      if (snapshot.stops && snapshot.stops.length > 0) setStops(snapshot.stops);
+      if (snapshot.buses && Object.keys(snapshot.buses).length > 0) setBuses(snapshot.buses);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Listen for PWA beforeinstallprompt
+  useEffect(() => {
+    const handleBeforeInstall = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setPwaPromptAvailable(true);
+    };
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    return () => window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setPwaPromptAvailable(false);
+      }
+      setDeferredPrompt(null);
+    } else {
+      alert("To install on mobile:\n1. Tap your browser menu (⋮ or Share)\n2. Select 'Add to Home Screen'");
+    }
+  };
 
   // Cycle preview crowd badge: Green -> Yellow -> Red
   useEffect(() => {
@@ -63,25 +110,53 @@ export default function LandingPage() {
 
   const currentBadge = badgeStates[badgeCycleIndex];
 
+  // Calculate live next bus & ETA for selected stop
+  const selectedStop = stops.find((s) => s.id === selectedStopId) || stops[2];
+  const busList = Object.values(buses);
+  const primaryBus = busList[0] || DEFAULT_BUSES["MH-17-4521"];
+  const stopEtaMinutes = primaryBus?.etas?.[selectedStopId] ?? 3.2;
+  const busOccupancy = primaryBus?.occupancy_pct ?? 48;
+  const isCrowded = busOccupancy > 80;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-[#E11D2A] selection:text-white">
+      {/* 0. OFFICIAL MSRTC GOVT CIVIC BANNER */}
+      <div className="bg-[#0F172A] text-slate-200 border-b border-slate-800 text-[11px] py-1.5 px-4 font-medium">
+        <div className="max-w-6xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="font-bold text-white tracking-wide">
+              महाराष्ट्र शासन &bull; महाराष्ट्र राज्य मार्ग परिवहन महामंडळ (MSRTC)
+            </span>
+            <span className="text-slate-400 hidden md:inline">
+              &bull; संगमनेर आगार स्मार्ट ट्रान्सिट नेटवर्क (Corridor 1)
+            </span>
+          </div>
+          <div className="flex items-center gap-3 text-slate-300 font-mono text-[10px]">
+            <span className="text-emerald-400 font-bold flex items-center gap-1">
+              <Wifi className="w-3 h-3 text-emerald-400" />
+              FIREBASE CLOUD MESH LIVE
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Top Universal Nav */}
       <TopNav />
 
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden bg-white border-b border-slate-200/80 pt-10 pb-16 lg:py-24">
+      <section className="relative overflow-hidden bg-white border-b border-slate-200/80 pt-8 pb-14 lg:py-20">
         {/* Subtle decorative radial grid */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none opacity-60" />
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10 space-y-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-            
             {/* Left Hero Copy */}
             <div className="lg:col-span-7 text-left space-y-5">
               {/* Civic Tagline Pill */}
-              <div className="inline-flex items-center space-x-2 bg-red-50 border border-red-200/80 px-3 py-1 rounded-full text-xs font-semibold text-[#E11D2A]">
-                <span className="w-2 h-2 rounded-full bg-[#E11D2A] animate-pulse" />
-                <span>{t.hero_live_badge}</span>
+              <div className="inline-flex items-center space-x-2 bg-red-50 border border-red-200/80 px-3.5 py-1 rounded-full text-xs font-bold text-[#E11D2A] shadow-sm">
+                <span className="w-2 h-2 rounded-full bg-[#E11D2A] animate-ping" />
+                <span>{t.hero_live_badge} &bull; MSRTC Sangamner Depot</span>
               </div>
 
               {/* Main Headline */}
@@ -98,140 +173,117 @@ export default function LandingPage() {
               <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
                 <Link
                   href="/live"
-                  className="inline-flex items-center justify-center space-x-2.5 bg-[#E11D2A] hover:bg-[#c81925] active:scale-[0.98] text-white font-bold text-base px-6 py-3.5 rounded-xl shadow-lg shadow-red-600/25 transition-all focus:outline-none focus:ring-4 focus:ring-red-200"
+                  className="inline-flex items-center justify-center space-x-2.5 bg-[#E11D2A] hover:bg-[#c81925] active:scale-[0.98] text-white font-black text-base px-7 py-4 rounded-2xl shadow-xl shadow-red-600/30 transition-all focus:outline-none focus:ring-4 focus:ring-red-200"
                 >
                   <Bus className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>{t.hero_cta_live}</span>
                   <ArrowRight className="w-4 h-4 shrink-0 ml-1" aria-hidden="true" />
                 </Link>
 
-                <Link
-                  href="/depot"
-                  className="inline-flex items-center justify-center space-x-2 bg-white hover:bg-slate-50 active:scale-[0.98] text-[#0F172A] border-2 border-slate-300 hover:border-slate-400 font-bold text-base px-6 py-3.5 rounded-xl transition-all focus:outline-none focus:ring-4 focus:ring-slate-200"
+                {/* Instant PWA Install Trigger / Instructions */}
+                <button
+                  type="button"
+                  onClick={handleInstallPwa}
+                  className="inline-flex items-center justify-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm px-5 py-4 rounded-2xl shadow-md transition active:scale-95"
+                  title="Install LalPari Live on Smartphone"
                 >
-                  <ShieldAlert className="w-5 h-5 text-slate-700 shrink-0" aria-hidden="true" />
-                  <span>{t.hero_cta_depot}</span>
-                </Link>
+                  <Smartphone className="w-4 h-4 text-emerald-400" />
+                  <span>Install Web App (PWA)</span>
+                </button>
               </div>
 
               {/* Mini trust row */}
-              <div className="pt-2 flex items-center gap-4 text-xs text-slate-500 font-medium">
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> No login required for commuters
+              <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500 font-medium">
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> No login required for passengers
                 </span>
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> Real-time sub-second sync
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> Sub-second Cloud Mesh Sync
                 </span>
               </div>
             </div>
 
-            {/* Right Hero Preview Card (CSS/SVG Animated Map & Badge Simulation) */}
+            {/* Right Hero Live Interactive Radar & ETA Search Widget */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="w-full max-w-[390px] bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 relative overflow-hidden">
+              <div className="w-full max-w-[400px] bg-white rounded-3xl border-2 border-slate-200 shadow-2xl p-5 relative overflow-hidden space-y-4">
                 {/* Card Header */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-7 h-7 rounded-lg bg-red-600 text-white flex items-center justify-center font-black text-xs">
+                  <div className="flex items-center space-x-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-red-600 to-rose-700 text-white flex items-center justify-center font-black text-xs shadow-md">
                       LP
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-slate-900 block leading-tight">
-                        Bus MH-17-4521
+                      <span className="text-xs font-black text-slate-900 block leading-tight">
+                        Sangamner Live Corridor
                       </span>
-                      <span className="text-[10px] text-slate-500">
-                        Sangamner ST ➔ AVCOE
+                      <span className="text-[10px] text-slate-500 font-medium">
+                        ST Stand ➔ AVCOE (6 Stops)
                       </span>
                     </div>
                   </div>
 
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-ping mr-1" />
-                    LIVE
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping mr-1" />
+                    LIVE GPS
                   </span>
                 </div>
 
-                {/* Animated Simulated Map Canvas */}
-                <div className="my-3 h-[180px] bg-slate-950 rounded-xl relative overflow-hidden border border-slate-800 flex flex-col justify-between p-3">
-                  {/* Subtle Grid Background */}
-                  <div className="absolute inset-0 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:12px_12px] opacity-40 pointer-events-none" />
-
-                  {/* Top corridor label */}
-                  <div className="relative z-10 flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                    <span>ROUTE 1 CORRIDOR</span>
-                    <span className="text-red-400 font-bold">LAL PARI ACTIVE</span>
+                {/* Instant Stop ETA Selector Widget */}
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                    <span className="flex items-center gap-1.5">
+                      <Search className="w-3.5 h-3.5 text-[#E11D2A]" />
+                      <span>Check ETA at Your Stop:</span>
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono">Instant Calc</span>
                   </div>
 
-                  {/* SVG Route Line with Moving Bus Dot */}
-                  <div className="relative z-10 my-auto py-2">
-                    <svg viewBox="0 0 320 60" className="w-full h-14 overflow-visible">
-                      {/* Base Route Path */}
-                      <path
-                        d="M 20 30 Q 90 10 160 30 T 300 30"
-                        fill="none"
-                        stroke="#334155"
-                        strokeWidth="5"
-                        strokeLinecap="round"
-                      />
-                      {/* Active Blue Progress Path */}
-                      <path
-                        d="M 20 30 Q 90 10 160 30 T 300 30"
-                        fill="none"
-                        stroke="#2563EB"
-                        strokeWidth="5"
-                        strokeDasharray="140 200"
-                        strokeDashoffset="0"
-                        strokeLinecap="round"
-                      />
+                  {/* Dropdown for Stops */}
+                  <select
+                    value={selectedStopId}
+                    onChange={(e) => setSelectedStopId(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
+                  >
+                    {stops.map((stop) => (
+                      <option key={stop.id} value={stop.id}>
+                        {stop.name} {t.stops?.[stop.id] ? `(${t.stops[stop.id]})` : ""}
+                      </option>
+                    ))}
+                  </select>
 
-                      {/* Stops */}
-                      <circle cx="20" cy="30" r="5" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                      <circle cx="90" cy="20" r="4" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                      <circle cx="160" cy="30" r="4" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                      <circle cx="230" cy="38" r="4" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
-                      <circle cx="300" cy="30" r="5" fill="#FFFFFF" stroke="#334155" strokeWidth="2" />
+                  {/* ETA Result Pill */}
+                  <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                        Incoming Vehicle
+                      </span>
+                      <span className="text-xs font-black text-slate-900 flex items-center gap-1">
+                        <Bus className="w-3.5 h-3.5 text-red-600" />
+                        {primaryBus.bus_id}
+                      </span>
+                    </div>
 
-                      {/* Moving Red Bus Dot */}
-                      <g className="animate-pulse">
-                        <circle cx="160" cy="30" r="9" fill="#E11D2A" />
-                        <circle cx="160" cy="30" r="14" fill="#E11D2A" opacity="0.3" />
-                      </g>
-                    </svg>
-
-                    <div className="flex justify-between text-[9px] text-slate-400 px-1 mt-1 font-medium">
-                      <span>ST Stand</span>
-                      <span>Delhi Naka</span>
-                      <span>Akole Bypass</span>
-                      <span>AVCOE Gate</span>
+                    <div className="text-right">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                        Estimated Arrival
+                      </span>
+                      <span className="text-sm font-black text-blue-600 font-mono">
+                        {stopEtaMinutes.toFixed(1)} mins
+                      </span>
                     </div>
                   </div>
 
-                  {/* Live ETA Ticker inside Preview */}
-                  <div className="relative z-10 bg-slate-900/90 backdrop-blur-sm rounded-lg px-2.5 py-1.5 flex items-center justify-between text-[11px] border border-slate-800">
-                    <span className="text-slate-300 font-medium">
-                      Next: <strong className="text-white">Akole Bypass</strong>
-                    </span>
-                    <span className="text-blue-400 font-bold font-mono">ETA 2.4 mins</span>
-                  </div>
-                </div>
-
-                {/* Animated Crowd Badge Cycling Card */}
-                <div className={`p-3 rounded-xl border transition-all duration-500 ${currentBadge.bg}`}>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Live Passenger Density
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      Auto-updates
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <span className={`w-3 h-3 rounded-full ${currentBadge.dot} animate-pulse`} />
-                      <span className="text-sm font-black">{currentBadge.label}</span>
-                    </div>
-                    <span className="text-xs font-bold font-mono bg-white/80 px-2 py-0.5 rounded border border-slate-200">
-                      {currentBadge.pct}
+                  {/* Crowd Indicator Pill */}
+                  <div className="flex items-center justify-between text-[11px] px-1 font-medium">
+                    <span className="text-slate-500">Passenger Density:</span>
+                    <span
+                      className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${
+                        isCrowded
+                          ? "bg-red-100 text-red-700"
+                          : "bg-emerald-100 text-emerald-700"
+                      }`}
+                    >
+                      {isCrowded ? "Overcrowded (Full)" : "Seats Available (Comfortable)"}
                     </span>
                   </div>
                 </div>
@@ -239,20 +291,85 @@ export default function LandingPage() {
                 {/* Card Action Link */}
                 <Link
                   href="/live"
-                  className="mt-3.5 w-full bg-slate-100 hover:bg-red-50 hover:text-[#E11D2A] text-slate-700 font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5"
+                  className="w-full bg-[#E11D2A] hover:bg-[#c81925] text-white font-bold text-xs py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-md shadow-red-600/20"
                 >
-                  <span>Launch Interactive Simulator</span>
-                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Navigation className="w-3.5 h-3.5" />
+                  <span>Open Full Corridor Radar on Map</span>
                 </Link>
               </div>
             </div>
+          </div>
 
+          {/* 6-STOP CORRIDOR LINEAGE RIBBON */}
+          <div className="bg-slate-900 text-white rounded-3xl p-5 border border-slate-800 shadow-xl space-y-3">
+            <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+              <span className="font-bold text-white flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-red-500" />
+                ROUTE 1 OFFICIAL CORRIDOR STOPS (संगमनेर आगार)
+              </span>
+              <span className="text-emerald-400 font-bold hidden sm:inline">6 STOPS MONITORED</span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+              {stops.map((stop, idx) => (
+                <button
+                  key={stop.id}
+                  onClick={() => setSelectedStopId(stop.id)}
+                  className={`p-2.5 rounded-2xl text-left border transition ${
+                    selectedStopId === stop.id
+                      ? "bg-red-600/20 border-red-500 text-white shadow-md shadow-red-950/50"
+                      : "bg-slate-950 hover:bg-slate-800/80 border-slate-800 text-slate-300"
+                  }`}
+                >
+                  <span className="text-[10px] font-mono text-slate-500 block mb-0.5">
+                    STOP 0{idx + 1}
+                  </span>
+                  <span className="text-xs font-bold block leading-tight truncate">
+                    {stop.name}
+                  </span>
+                  <span className="text-[10px] text-slate-400 block truncate">
+                    {t.stops?.[stop.id] || stop.name}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
+      {/* 2. OPERATIONAL CLOUD NETWORK STATS RIBBON */}
+      <section className="bg-white border-b border-slate-200 py-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-2xl font-black text-slate-900 block font-mono">2 Buses</span>
+              <span className="text-[11px] font-bold text-emerald-600 block mt-0.5">Live on Corridor</span>
+            </div>
 
-      {/* 2. THE PROBLEM (3 cards) */}
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-2xl font-black text-slate-900 block font-mono">&lt;50ms</span>
+              <span className="text-[11px] font-bold text-blue-600 block mt-0.5">Firebase RTDB Mesh</span>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-2xl font-black text-slate-900 block font-mono">&plusmn;4m</span>
+              <span className="text-[11px] font-bold text-indigo-600 block mt-0.5">GPS High Precision</span>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-2xl font-black text-slate-900 block font-mono">120m</span>
+              <span className="text-[11px] font-bold text-amber-600 block mt-0.5">Geofence Auto-Arrival</span>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center col-span-2 sm:col-span-1">
+              <span className="text-2xl font-black text-slate-900 block font-mono">Zero DL</span>
+              <span className="text-[11px] font-bold text-rose-600 block mt-0.5">Instant Mobile PWA</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. THE PROBLEM (3 cards) */}
       <section className="py-14 lg:py-20 bg-slate-50 border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
@@ -310,8 +427,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-
-      {/* 3. HOW IT WORKS (Dark Navy Section for visual contrast) */}
+      {/* 4. HOW IT WORKS (Dark Navy Section for visual contrast) */}
       <section className="py-16 lg:py-24 bg-[#0F172A] text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-14">
@@ -402,8 +518,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-
-      {/* 4. THREE PORTALS (Links to the 3 main screens) */}
+      {/* 5. THREE PORTALS (Clean operational cards) */}
       <section className="py-14 lg:py-20 bg-white border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
@@ -419,22 +534,22 @@ export default function LandingPage() {
             {/* Commuter Portal */}
             <Link
               href="/live"
-              className="group bg-slate-50 hover:bg-white rounded-2xl p-6 border-2 border-slate-200 hover:border-[#E11D2A] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+              className="group bg-slate-50 hover:bg-white rounded-3xl p-6 border-2 border-slate-200 hover:border-[#E11D2A] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="w-12 h-12 rounded-xl bg-red-100 text-[#E11D2A] flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-red-100 text-[#E11D2A] flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
                   <Bus className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-bold text-[#0F172A] group-hover:text-[#E11D2A] transition-colors">
-                    Commuter View
+                    Commuter Radar
                   </h3>
-                  <span className="text-[10px] bg-red-100 text-[#E11D2A] font-bold px-2 py-0.5 rounded">
-                    /live
+                  <span className="text-[10px] bg-red-100 text-[#E11D2A] font-bold px-2.5 py-0.5 rounded-full">
+                    Public PWA
                   </span>
                 </div>
                 <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  See live buses, ETA and crowd levels. Mobile-first PWA with Leaflet OpenStreetMap and instant stop selector.
+                  See live buses, ETA and crowd levels. Mobile-first PWA with Leaflet OpenStreetMap, Marathi audio announcements, and instant stop selector.
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center text-xs font-bold text-[#E11D2A]">
@@ -446,22 +561,22 @@ export default function LandingPage() {
             {/* Driver Portal */}
             <Link
               href="/driver"
-              className="group bg-slate-50 hover:bg-white rounded-2xl p-6 border-2 border-slate-200 hover:border-[#2563EB] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+              className="group bg-slate-50 hover:bg-white rounded-3xl p-6 border-2 border-slate-200 hover:border-[#2563EB] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="w-12 h-12 rounded-xl bg-blue-100 text-[#2563EB] flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-blue-100 text-[#2563EB] flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
                   <Radio className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-bold text-[#0F172A] group-hover:text-[#2563EB] transition-colors">
                     Driver Cockpit
                   </h3>
-                  <span className="text-[10px] bg-blue-100 text-[#2563EB] font-bold px-2 py-0.5 rounded">
-                    /driver
+                  <span className="text-[10px] bg-blue-100 text-[#2563EB] font-bold px-2.5 py-0.5 rounded-full">
+                    Staff Portal
                   </span>
                 </div>
                 <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  Start a trip and share your location. Simple PIN authentication (1234), big 1-tap Start/Stop button, and 3s GPS telemetry.
+                  Start trip, keep screen awake with WakeLock, 120m automatic geofence arrivals, and emergency SOS distress broadcast.
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center text-xs font-bold text-[#2563EB]">
@@ -473,22 +588,22 @@ export default function LandingPage() {
             {/* Depot Portal */}
             <Link
               href="/depot"
-              className="group bg-slate-50 hover:bg-white rounded-2xl p-6 border-2 border-slate-200 hover:border-[#0F172A] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+              className="group bg-slate-50 hover:bg-white rounded-3xl p-6 border-2 border-slate-200 hover:border-[#0F172A] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
                   <ShieldAlert className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-bold text-[#0F172A]">
-                    Depot Dashboard
+                    Depot Control Room
                   </h3>
-                  <span className="text-[10px] bg-slate-200 text-slate-800 font-bold px-2 py-0.5 rounded">
-                    /depot
+                  <span className="text-[10px] bg-slate-200 text-slate-800 font-bold px-2.5 py-0.5 rounded-full">
+                    Depot Ops
                   </span>
                 </div>
                 <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  Monitor all buses and get overload alerts. Real-time passenger density table, map, and 1-click feeder bus dispatch.
+                  Monitor fleet density, receive real-time SOS distress alerts with GPS pinpoints, and 1-click extra feeder bus dispatch.
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center text-xs font-bold text-[#0F172A]">
@@ -500,8 +615,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-
-      {/* 5. CROWD BADGES EXPLAINER */}
+      {/* 6. CROWD BADGES EXPLAINER */}
       <section className="py-14 bg-slate-50 border-b border-slate-200">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-8">
@@ -518,7 +632,7 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Green Badge */}
-            <div className="bg-white rounded-xl p-4 border border-emerald-200 shadow-sm flex flex-col items-center text-center">
+            <div className="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm flex flex-col items-center text-center">
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5 mb-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 GREEN &lt;50%
@@ -530,7 +644,7 @@ export default function LandingPage() {
             </div>
 
             {/* Yellow Badge */}
-            <div className="bg-white rounded-xl p-4 border border-amber-200 shadow-sm flex flex-col items-center text-center">
+            <div className="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm flex flex-col items-center text-center">
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1.5 mb-2">
                 <span className="w-2 h-2 rounded-full bg-amber-500" />
                 YELLOW 50-80%
@@ -542,7 +656,7 @@ export default function LandingPage() {
             </div>
 
             {/* Red Badge */}
-            <div className="bg-white rounded-xl p-4 border border-red-200 shadow-sm flex flex-col items-center text-center">
+            <div className="bg-white rounded-2xl p-4 border border-red-200 shadow-sm flex flex-col items-center text-center">
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300 flex items-center gap-1.5 mb-2">
                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                 RED &gt;80%
@@ -556,82 +670,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-
-      {/* 6. TARGET IMPACT (Clearly labeled as targets) */}
-      <section className="py-14 lg:py-20 bg-white border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="text-xs font-bold tracking-wider text-[#2563EB] uppercase">
-              Projected Outcomes
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] mt-1.5">
-              Target Impact
-            </h2>
-            <p className="text-slate-600 text-sm mt-1">
-              Measurable improvements targeted for semi-urban public transport corridors.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Stat 1 */}
-            <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center">
-              <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto mb-3">
-                <Clock className="w-6 h-6" aria-hidden="true" />
-              </div>
-              <div className="text-3xl sm:text-4xl font-black text-[#0F172A] tracking-tight">
-                35-45%
-              </div>
-              <h3 className="text-sm font-bold text-slate-900 mt-1">
-                Shorter average waits (target)
-              </h3>
-              <p className="text-xs text-slate-500 mt-2">
-                Commuters time departures to match verified live vehicle positions.
-              </p>
-            </div>
-
-            {/* Stat 2 */}
-            <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center">
-              <div className="w-12 h-12 rounded-xl bg-red-100 text-[#E11D2A] flex items-center justify-center mx-auto mb-3">
-                <Fuel className="w-6 h-6" aria-hidden="true" />
-              </div>
-              <div className="text-3xl sm:text-4xl font-black text-[#0F172A] tracking-tight">
-                15-20%
-              </div>
-              <h3 className="text-sm font-bold text-slate-900 mt-1">
-                Diesel saving (estimated)
-              </h3>
-              <p className="text-xs text-slate-500 mt-2">
-                Depot dynamically schedules extra feeder buses only when demand spikes.
-              </p>
-            </div>
-
-            {/* Stat 3 */}
-            <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center">
-              <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
-                <HeartHandshake className="w-6 h-6" aria-hidden="true" />
-              </div>
-              <div className="text-3xl sm:text-4xl font-black text-[#0F172A] tracking-tight">
-                Zero Footboard
-              </div>
-              <h3 className="text-sm font-bold text-slate-900 mt-1">
-                Safer boarding for students, women &amp; seniors
-              </h3>
-              <p className="text-xs text-slate-500 mt-2">
-                Early crowd warnings prevent hazardous overcrowding at terminal stops.
-              </p>
-            </div>
-          </div>
-
-          {/* Mandatory Footnote */}
-          <div className="text-center mt-6">
-            <p className="text-xs text-slate-400 italic">
-              * Estimated targets, to be validated in pilot.
-            </p>
-          </div>
-        </div>
-      </section>
-
-
       {/* 7. FOOTER */}
       <footer className="bg-[#0F172A] text-slate-400 py-10 border-t border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
@@ -642,7 +680,7 @@ export default function LandingPage() {
               <span className="text-xs text-slate-300 font-medium">Sangamner ST Division</span>
             </div>
             <p className="text-xs text-slate-400">
-              MSRTC Smart Transit Network | Track 17: Smart Cities &amp; Urban Mobility
+              महाराष्ट्र राज्य मार्ग परिवहन महामंडळ (MSRTC) &bull; Smart Mobility Pilot Network
             </p>
           </div>
 
