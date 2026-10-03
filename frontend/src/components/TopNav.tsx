@@ -1,0 +1,186 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { MapPin, Radio, ShieldAlert, LogIn, LogOut, UserCheck } from "lucide-react";
+
+interface SessionData {
+  authenticated: boolean;
+  role?: "driver" | "depot";
+  busId?: string;
+  user?: string;
+}
+
+export default function TopNav() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [session, setSession] = useState<SessionData>({ authenticated: false });
+  const [loggingOut, setLoggingOut] = useState<boolean>(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    const checkSession = async () => {
+      try {
+        const res = await fetch("/api/session");
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted && data.authenticated) {
+            setSession(data);
+            return;
+          }
+        }
+      } catch (err) {
+        // Fall through to localStorage
+      }
+
+      // Static fallback for Firebase Hosting
+      if (typeof window !== "undefined") {
+        const stored = localStorage.getItem("lalpari_session");
+        if (stored) {
+          try {
+            const parsed = JSON.parse(stored);
+            if (isMounted && parsed.authenticated) {
+              setSession(parsed);
+              return;
+            }
+          } catch (e) {}
+        }
+      }
+
+      if (isMounted) {
+        setSession({ authenticated: false });
+      }
+    };
+
+    checkSession();
+    return () => {
+      isMounted = false;
+    };
+  }, [pathname]);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/logout", { method: "POST" });
+    } catch (err) {
+      // Ignore if on static hosting
+    }
+
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("lalpari_session");
+    }
+
+    setSession({ authenticated: false });
+    window.location.href = "/";
+  };
+
+  const navLinks = [
+    { href: "/live", label: "Live Map", icon: MapPin, isLive: true },
+    { href: "/driver", label: "Driver", icon: Radio },
+    { href: "/depot", label: "Depot", icon: ShieldAlert },
+  ];
+
+  return (
+    <nav className="w-full bg-[#0F172A] border-b border-slate-800 text-white sticky top-0 z-50 shadow-md">
+      <div className="max-w-6xl mx-auto px-3.5 py-2 flex items-center justify-between gap-2">
+        {/* Brand Logo -> Links to / */}
+        <Link
+          href="/"
+          className="flex items-center space-x-2 group focus:outline-none focus:ring-2 focus:ring-red-500 rounded-lg pr-1 shrink-0"
+          aria-label="LalPari Live Home"
+        >
+          <div className="relative w-7 h-7 shrink-0 rounded-lg overflow-hidden bg-slate-900 border border-slate-700/60 shadow-sm flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/lalpari-live-icon.svg"
+              alt="LalPari Live Icon"
+              className="w-full h-full object-contain"
+              width={28}
+              height={28}
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-extrabold text-sm tracking-tight text-white group-hover:text-red-400 transition-colors">
+              LalPari<span className="text-[#E11D2A]">Live</span>
+            </span>
+            <span className="hidden sm:inline-block text-[9px] bg-red-500/20 text-red-300 border border-red-500/40 px-1.5 py-0.2 rounded font-bold uppercase tracking-wider">
+              MSRTC
+            </span>
+          </div>
+        </Link>
+
+        {/* Navigation Links & Auth Actions */}
+        <div className="flex items-center space-x-1 sm:space-x-2 overflow-x-auto py-0.5">
+          {navLinks.map((item) => {
+            const isActive = pathname === item.href;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center space-x-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-red-500 whitespace-nowrap ${
+                  isActive
+                    ? "bg-[#E11D2A] text-white shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800"
+                }`}
+              >
+                {item.isLive && (
+                  <span className="relative flex h-2 w-2 mr-0.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                  </span>
+                )}
+                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+
+          <div className="h-4 w-px bg-slate-700 mx-1 shrink-0" />
+
+          {/* Auth Button: Login vs Role-Logout */}
+          {session.authenticated ? (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-300">
+                <UserCheck className="w-3 h-3 text-emerald-400" />
+                <span>
+                  {session.role === "driver"
+                    ? `Driver (${session.busId || "Active"})`
+                    : `Depot (${session.user || "depot"})`}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="flex items-center space-x-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-950/60 border border-rose-900/50 transition-all focus:outline-none focus:ring-2 focus:ring-rose-500 whitespace-nowrap"
+                title="Log out of current session"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  <span className="inline md:hidden text-[10px] uppercase font-bold mr-1 text-slate-300">
+                    {session.role === "driver" ? "Driver" : "Depot"}
+                  </span>
+                  Logout
+                </span>
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-red-500 whitespace-nowrap ${
+                pathname === "/login"
+                  ? "bg-slate-800 text-white border border-slate-700"
+                  : "text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-800"
+              }`}
+            >
+              <LogIn className="w-3.5 h-3.5 text-slate-400" />
+              <span>Login</span>
+            </Link>
+          )}
+        </div>
+      </div>
+    </nav>
+  );
+}

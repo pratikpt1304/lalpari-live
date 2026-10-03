@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 80" width="340" height="80">
+  <defs>
+    <linearGradient id="logoRedGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E11D2A"/>
+      <stop offset="100%" stop-color="#B91C1C"/>
+    </linearGradient>
+  </defs>
+  <!-- Clean White Background -->
+  <rect width="340" height="80" rx="12" fill="#FFFFFF"/>
+  
+  <!-- Icon Mark -->
+  <rect x="12" y="12" width="56" height="56" rx="14" fill="#0F172A"/>
+  <!-- Bus Body -->
+  <rect x="22" y="24" width="36" height="32" rx="6" fill="url(#logoRedGrad)"/>
+  <!-- Windows -->
+  <rect x="26" y="29" width="28" height="11" rx="2" fill="#FFFFFF"/>
+  <line x1="40" y1="29" x2="40" y2="40" stroke="#0F172A" stroke-width="1.5"/>
+  <!-- Headlights -->
+  <circle cx="28" cy="48" r="2.5" fill="#FEF08A"/>
+  <circle cx="52" cy="48" r="2.5" fill="#FEF08A"/>
+  <!-- Wheels -->
+  <rect x="25" y="55" width="8" height="3" rx="1" fill="#334155"/>
+  <rect x="47" y="55" width="8" height="3" rx="1" fill="#334155"/>
+  <!-- Live Signal -->
+  <circle cx="58" cy="20" r="3" fill="#2563EB"/>
+  <path d="M58 13 A 7 7 0 0 1 65 20" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Typography -->
+  <text x="80" y="44" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="26" font-weight="900" fill="#0F172A" letter-spacing="-0.5">LalPari<tspan fill="#E11D2A">Live</tspan></text>
+  
+  <!-- Live Pill Badge -->
+  <rect x="235" y="24" width="52" height="22" rx="11" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <circle cx="247" cy="35" r="3.5" fill="#2563EB"/>
+  <text x="255" y="39" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#2563EB" letter-spacing="0.5">MSRTC</text>
+  
+  <!-- Tagline underneath -->
+  <text x="80" y="62" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="500" fill="#64748B">Know where your bus is, and how full it is.</text>
+</svg>
