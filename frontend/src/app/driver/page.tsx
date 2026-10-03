@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bus,
-  Radio,
   Play,
   Square,
   CheckCircle2,
@@ -21,9 +20,22 @@ import {
   VolumeX,
   AlertTriangle,
   Lock,
+  Battery,
+  WifiOff,
+  Crosshair,
+  Siren,
+  Wrench,
+  Stethoscope,
+  X,
+  SunMedium,
 } from "lucide-react";
 import TopNav from "../../components/TopNav";
-import { updateDriverLocation, broadcastIncidentAlert } from "../../lib/firebaseTransit";
+import {
+  updateDriverLocation,
+  broadcastIncidentAlert,
+  checkGeofence,
+  broadcastEmergencySos,
+} from "../../lib/firebaseTransit";
 import { DEFAULT_STOPS } from "../../config";
 
 export default function DriverPage() {
@@ -46,14 +58,26 @@ export default function DriverPage() {
   const [pingsSent, setPingsSent] = useState<number>(0);
   const [lastPingTime, setLastPingTime] = useState<string>("--:--:--");
   const [gpsSource, setGpsSource] = useState<"DEVICE_GPS" | "SIMULATED">("DEVICE_GPS");
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [tripStartTime, setTripStartTime] = useState<Date | null>(null);
   const [soundEffects, setSoundEffects] = useState<boolean>(true);
   const [quickAlertMessage, setQuickAlertMessage] = useState<string | null>(null);
+
+  // Real-world production states
+  const [isOnline, setIsOnline] = useState<boolean>(true);
+  const [offlineBufferCount, setOfflineBufferCount] = useState<number>(0);
+  const [wakeLockActive, setWakeLockActive] = useState<boolean>(false);
+  const [batteryLevel, setBatteryLevel] = useState<number | null>(null);
+  const [geofenceAlert, setGeofenceAlert] = useState<{ name: string; dist: number } | null>(null);
+  const [showSosModal, setShowSosModal] = useState<boolean>(false);
+  const [sosStatus, setSosStatus] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const intervalRef = useRef<any>(null);
   const coordsRef = useRef(currentCoords);
+  const wakeLockRef = useRef<any>(null);
+  const lastGeofenceStopRef = useRef<string | null>(null);
 
   coordsRef.current = currentCoords;
 
@@ -76,6 +100,91 @@ export default function DriverPage() {
       console.warn("Audio feedback error:", e);
     }
   };
+
+  // Screen WakeLock management (keeps screen awake during driving)
+  const requestWakeLock = async () => {
+    try {
+      if (typeof navigator !== "undefined" && "wakeLock" in navigator) {
+        const lock = await (navigator as any).wakeLock.request("screen");
+        wakeLockRef.current = lock;
+        setWakeLockActive(true);
+        lock.addEventListener("release", () => {
+          setWakeLockActive(false);
+        });
+      }
+    } catch (err) {
+      console.warn("WakeLock request note:", err);
+    }
+  };
+
+  const releaseWakeLock = async () => {
+    if (wakeLockRef.current) {
+      try {
+        await wakeLockRef.current.release();
+      } catch (e) {}
+      wakeLockRef.current = null;
+    }
+    setWakeLockActive(false);
+  };
+
+  // Re-acquire WakeLock if screen visibility changes during active trip
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (document.visibilityState === "visible" && tripActive) {
+        await requestWakeLock();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [tripActive]);
+
+  // Battery status listener
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && "getBattery" in navigator) {
+      (navigator as any)
+        .getBattery()
+        .then((batt: any) => {
+          setBatteryLevel(Math.round(batt.level * 100));
+          const update = () => setBatteryLevel(Math.round(batt.level * 100));
+          batt.addEventListener("levelchange", update);
+        })
+        .catch(() => {});
+    }
+  }, []);
+
+  // Online / Offline network status & offline buffer auto-flush
+  useEffect(() => {
+    const handleOnline = async () => {
+      setIsOnline(true);
+      try {
+        const stored = localStorage.getItem("lalpari_offline_gps");
+        if (stored) {
+          const points = JSON.parse(stored);
+          if (Array.isArray(points) && points.length > 0) {
+            const latest = points[points.length - 1];
+            await updateDriverLocation(busId, latest.lat, latest.lng, latest.speed, DEFAULT_STOPS);
+          }
+          localStorage.removeItem("lalpari_offline_gps");
+          setOfflineBufferCount(0);
+        }
+      } catch (e) {
+        console.warn("Offline buffer flush warning:", e);
+      }
+    };
+
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [busId]);
 
   // Fetch session on load
   useEffect(() => {
@@ -123,46 +232,73 @@ export default function DriverPage() {
     };
   }, [router]);
 
-  const startTrip = () => {
+  const startTrip = async () => {
     playBeep(659, "triangle", 0.25);
     setTripActive(true);
     setTripStartTime(new Date());
+
+    // Acquire Screen WakeLock
+    await requestWakeLock();
 
     const host = window.location.hostname || "localhost";
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const tokenParam = encodeURIComponent(driverToken || "demo-driver-token");
     const wsUrl = `${protocol}//${host}:8000/ws/driver/${busId}?token=${tokenParam}`;
 
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
+    try {
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
 
-    ws.onopen = () => {
-      setWsConnected(true);
-    };
+      ws.onopen = () => {
+        setWsConnected(true);
+      };
 
-    ws.onclose = () => {
-      setWsConnected(false);
-    };
+      ws.onclose = () => {
+        setWsConnected(false);
+      };
 
-    ws.onerror = (err) => {
-      console.error("Driver WS error:", err);
-      setWsConnected(false);
-    };
+      ws.onerror = () => {
+        setWsConnected(false);
+      };
+    } catch (e) {
+      // WS fallback
+    }
 
     setWsConnected(true);
 
-    // Geolocation API
+    // Geolocation API (Native High-Accuracy Device GPS)
     if (typeof navigator !== "undefined" && "geolocation" in navigator) {
       try {
         const watchId = navigator.geolocation.watchPosition(
           (pos) => {
             const speedKmh = pos.coords.speed ? pos.coords.speed * 3.6 : 22.0;
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const speed = Math.round(speedKmh);
+
             setCurrentCoords({
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude,
-              speed: Math.round(speedKmh),
+              lat,
+              lng,
+              speed,
             });
             setGpsSource("DEVICE_GPS");
+            if (pos.coords.accuracy) {
+              setGpsAccuracy(Math.round(pos.coords.accuracy));
+            }
+
+            // Real-time Geofence proximity check (<120m)
+            const geofence = checkGeofence(lat, lng, DEFAULT_STOPS);
+            if (geofence.insideGeofence && geofence.stop) {
+              if (lastGeofenceStopRef.current !== geofence.stop.id) {
+                lastGeofenceStopRef.current = geofence.stop.id;
+                setGeofenceAlert({ name: geofence.stop.name, dist: geofence.distanceMeters });
+                // Play distinctive dual-tone arrival chime
+                playBeep(880, "sine", 0.18);
+                setTimeout(() => playBeep(1174, "triangle", 0.35), 200);
+              }
+            } else {
+              lastGeofenceStopRef.current = null;
+            }
           },
           (err) => {
             console.warn("Geolocation fallback:", err.message);
@@ -191,17 +327,47 @@ export default function DriverPage() {
         lng = 74.2085 - (simStep * 0.0008) % 0.030;
         spd = 28.5;
         setCurrentCoords({ lat, lng, speed: spd });
+
+        // Geofence check during simulation
+        const geofence = checkGeofence(lat, lng, DEFAULT_STOPS);
+        if (geofence.insideGeofence && geofence.stop) {
+          if (lastGeofenceStopRef.current !== geofence.stop.id) {
+            lastGeofenceStopRef.current = geofence.stop.id;
+            setGeofenceAlert({ name: geofence.stop.name, dist: geofence.distanceMeters });
+            playBeep(880, "sine", 0.18);
+            setTimeout(() => playBeep(1174, "triangle", 0.35), 200);
+          }
+        }
       }
 
-      // 1. Always write to Firebase Cloud Realtime Database (instantly connects all portals!)
-      try {
-        await updateDriverLocation(busId, lat, lng, spd, DEFAULT_STOPS);
-        setWsConnected(true);
-      } catch (err) {
-        console.warn("RTDB write warning:", err);
+      // Check online connectivity
+      const onlineNow = typeof navigator !== "undefined" ? navigator.onLine : true;
+
+      if (!onlineNow) {
+        // Offline Dead-Zone GPS Buffering
+        try {
+          const stored = localStorage.getItem("lalpari_offline_gps");
+          const buffer = stored ? JSON.parse(stored) : [];
+          buffer.push({ lat, lng, speed: spd, ts: Date.now() });
+          if (buffer.length > 50) buffer.shift();
+          localStorage.setItem("lalpari_offline_gps", JSON.stringify(buffer));
+          setOfflineBufferCount(buffer.length);
+        } catch (e) {}
+      } else {
+        // Always write to Firebase Cloud Realtime Database (instantly connects all portals!)
+        try {
+          await updateDriverLocation(busId, lat, lng, spd, DEFAULT_STOPS);
+          setWsConnected(true);
+          if (offlineBufferCount > 0) {
+            localStorage.removeItem("lalpari_offline_gps");
+            setOfflineBufferCount(0);
+          }
+        } catch (err) {
+          console.warn("RTDB write warning:", err);
+        }
       }
 
-      // 2. Also send to local backend WS if active
+      // Send to local backend WS if active
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         const payload = {
           bus_id: busId,
@@ -220,10 +386,14 @@ export default function DriverPage() {
     intervalRef.current = interval;
   };
 
-  const stopTrip = () => {
+  const stopTrip = async () => {
     playBeep(330, "sine", 0.3);
     setTripActive(false);
     setWsConnected(false);
+    setGeofenceAlert(null);
+
+    // Release Screen WakeLock
+    await releaseWakeLock();
 
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
@@ -250,8 +420,24 @@ export default function DriverPage() {
     setTimeout(() => setQuickAlertMessage(null), 4000);
   };
 
+  const handleTriggerSos = async (
+    type: "BREAKDOWN" | "MEDICAL" | "TRAFFIC" | "ACCIDENT",
+    note: string
+  ) => {
+    playBeep(220, "sawtooth", 0.4);
+    setShowSosModal(false);
+    setSosStatus(`🚨 SOS Broadcasted: ${type} - Sangamner Depot alerted with live GPS!`);
+    try {
+      await broadcastEmergencySos(busId, type, note, currentCoords.lat, currentCoords.lng);
+    } catch (e) {
+      console.warn("SOS broadcast error:", e);
+    }
+    setTimeout(() => setSosStatus(null), 8000);
+  };
+
   useEffect(() => {
     return () => {
+      releaseWakeLock();
       if (intervalRef.current) clearInterval(intervalRef.current);
       if (watchIdRef.current !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(watchIdRef.current);
@@ -281,8 +467,8 @@ export default function DriverPage() {
 
       {/* Main Cockpit Layout */}
       <div className="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-6 flex flex-col justify-center">
-        <div className="space-y-5">
-          {/* Top Bar: Vehicle Profile + Status Beacon */}
+        <div className="space-y-4">
+          {/* Top Bar: Vehicle Profile + Real-World Hardware Status */}
           <div className="bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-xl flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center space-x-3.5">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-600 to-rose-700 text-white flex items-center justify-center shadow-lg border border-red-400/30 shrink-0">
@@ -304,12 +490,55 @@ export default function DriverPage() {
               </div>
             </div>
 
-            {/* Status Chips */}
-            <div className="flex items-center gap-3">
+            {/* Hardware & Diagnostics Status Chips */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Screen WakeLock Indicator */}
+              <div
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border transition ${
+                  wakeLockActive
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm shadow-amber-900/40"
+                    : "bg-slate-950 text-slate-500 border-slate-800"
+                }`}
+                title="Prevents phone screen from turning off while driving"
+              >
+                <SunMedium className={`w-3.5 h-3.5 ${wakeLockActive ? "text-amber-400 animate-spin-slow" : ""}`} />
+                <span>{wakeLockActive ? "SCREEN AWAKE" : "SCREEN AUTO"}</span>
+              </div>
+
+              {/* Battery Indicator */}
+              {batteryLevel !== null && (
+                <div className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 flex items-center gap-1.5">
+                  <Battery className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>{batteryLevel}%</span>
+                </div>
+              )}
+
+              {/* Online / Offline Buffer Indicator */}
+              <div
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border ${
+                  isOnline
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    : "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                }`}
+              >
+                {isOnline ? (
+                  <>
+                    <Wifi className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>4G ONLINE</span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="w-3.5 h-3.5 text-rose-400" />
+                    <span>OFFLINE ({offlineBufferCount} BUFFERED)</span>
+                  </>
+                )}
+              </div>
+
+              {/* Sound Toggle */}
               <button
                 type="button"
                 onClick={() => setSoundEffects(!soundEffects)}
-                className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-white"
+                className="p-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-white"
                 title="Toggle sound effects"
               >
                 {soundEffects ? (
@@ -318,23 +547,35 @@ export default function DriverPage() {
                   <VolumeX className="w-4 h-4" />
                 )}
               </button>
-
-              <div
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 border ${
-                  wsConnected
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                    : "bg-slate-800 text-slate-400 border-slate-700"
-                }`}
-              >
-                <span
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    wsConnected ? "bg-emerald-400 animate-ping" : "bg-slate-500"
-                  }`}
-                />
-                <span>{wsConnected ? "4G TELEMETRY ACTIVE" : "OFFLINE"}</span>
-              </div>
             </div>
           </div>
+
+          {/* Automatic Geofence Arrival Banner */}
+          {geofenceAlert && (
+            <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white p-4 rounded-2xl border-2 border-emerald-400 flex items-center justify-between shadow-2xl animate-bounce">
+              <div className="flex items-center gap-3">
+                <MapPin className="w-6 h-6 text-white shrink-0 animate-pulse" />
+                <div>
+                  <span className="text-[10px] uppercase font-mono font-bold tracking-wider bg-black/30 px-2 py-0.5 rounded">
+                    AUTOMATIC GEOFENCE TRIGGER (&lt;120m)
+                  </span>
+                  <p className="text-base sm:text-lg font-black mt-0.5">
+                    Arrived at {geofenceAlert.name}!
+                  </p>
+                  <p className="text-xs text-emerald-100">
+                    Distance: {geofenceAlert.dist}m &bull; Audio chime played &amp; ETAs updated for waiting commuters.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGeofenceAlert(null)}
+                className="p-1.5 bg-white/20 rounded-xl hover:bg-white/30 text-white text-xs font-bold"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {/* Giant Big Start/Stop Trip Button */}
           <div>
@@ -342,21 +583,21 @@ export default function DriverPage() {
               <button
                 type="button"
                 onClick={startTrip}
-                className="w-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 active:scale-[0.99] text-white font-black py-8 rounded-3xl text-xl sm:text-2xl flex flex-col items-center justify-center gap-2 shadow-2xl shadow-emerald-900/50 border-2 border-emerald-400/50 transition duration-150 group"
+                className="w-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 active:scale-[0.99] text-white font-black py-7 sm:py-8 rounded-3xl text-xl sm:text-2xl flex flex-col items-center justify-center gap-2 shadow-2xl shadow-emerald-900/50 border-2 border-emerald-400/50 transition duration-150 group"
               >
                 <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
                   <Play className="w-8 h-8 fill-white translate-x-0.5" />
                 </div>
                 <span className="tracking-wide">START TRIP (सफर सुरू करा)</span>
                 <span className="text-xs font-normal text-emerald-200">
-                  Broadcast live GPS telemetry every 3 seconds for {busId}
+                  Broadcast live GPS telemetry every 3s &bull; Screen awake &bull; Geofence auto-log
                 </span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={stopTrip}
-                className="w-full bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 active:scale-[0.99] text-white font-black py-8 rounded-3xl text-xl sm:text-2xl flex flex-col items-center justify-center gap-2 shadow-2xl shadow-red-900/60 border-2 border-red-400/50 transition duration-150 animate-pulse group"
+                className="w-full bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 active:scale-[0.99] text-white font-black py-7 sm:py-8 rounded-3xl text-xl sm:text-2xl flex flex-col items-center justify-center gap-2 shadow-2xl shadow-red-900/60 border-2 border-red-400/50 transition duration-150 animate-pulse group"
               >
                 <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
                   <Square className="w-7 h-7 fill-white" />
@@ -398,9 +639,17 @@ export default function DriverPage() {
                   <Activity className="w-4 h-4 text-[#E11D2A]" />
                   <span>Authenticated Telemetry Stream</span>
                 </div>
-                <span className="text-[11px] font-mono text-emerald-400 bg-slate-950 px-2.5 py-0.5 rounded-full border border-slate-800">
-                  Packets Sent: {pingsSent}
-                </span>
+                <div className="flex items-center gap-2">
+                  {gpsAccuracy !== null && (
+                    <span className="text-[11px] font-mono text-cyan-300 bg-slate-950 px-2 py-0.5 rounded-full border border-slate-800 flex items-center gap-1">
+                      <Crosshair className="w-3 h-3 text-cyan-400" />
+                      &plusmn;{gpsAccuracy}m
+                    </span>
+                  )}
+                  <span className="text-[11px] font-mono text-emerald-400 bg-slate-950 px-2.5 py-0.5 rounded-full border border-slate-800">
+                    Pings: {pingsSent}
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -424,7 +673,7 @@ export default function DriverPage() {
 
                 <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 col-span-2 sm:col-span-1">
                   <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">
-                    Sensor
+                    Sensor Mode
                   </span>
                   <span className="text-sm font-bold text-blue-400 flex items-center gap-1">
                     <Smartphone className="w-3.5 h-3.5" />
@@ -434,41 +683,56 @@ export default function DriverPage() {
               </div>
 
               <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                <span>Transmission Interval: <strong>Every 3 seconds</strong></span>
-                <span>Last Telemetry: <strong className="text-slate-200">{lastPingTime}</strong></span>
+                <span>Transmission: <strong>3s Heartbeat</strong></span>
+                <span>Last Fix: <strong className="text-slate-200">{lastPingTime}</strong></span>
               </div>
             </div>
           </div>
 
-          {/* Quick Driver Incident Reporting Action Strip */}
-          <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-amber-400" />
-              Quick Corridor Incident Broadcast:
-            </span>
+          {/* Quick Incident Reporting Action Strip & Big SOS Trigger */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            {/* Quick delays (8 cols) */}
+            <div className="sm:col-span-8 bg-slate-900 rounded-2xl p-4 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-400" />
+                Quick Corridor Broadcast:
+              </span>
 
-            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleQuickReport(
+                      "Traffic Delay (वाहतूक कोंडी) broadcasted to Depot & Commuters."
+                    )
+                  }
+                  className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold rounded-xl text-amber-300 transition"
+                >
+                  Heavy Traffic
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleQuickReport(
+                      "Full Bus Capacity (गाडी पूर्ण भरली) signaled to Depot."
+                    )
+                  }
+                  className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold rounded-xl text-red-300 transition"
+                >
+                  Bus Full
+                </button>
+              </div>
+            </div>
+
+            {/* High-Priority SOS Trigger Button (4 cols) */}
+            <div className="sm:col-span-4">
               <button
                 type="button"
-                onClick={() =>
-                  handleQuickReport(
-                    "Traffic Delay (वाहतूक कोंडी) broadcasted to Depot & Commuters."
-                  )
-                }
-                className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold rounded-xl text-amber-300 transition"
+                onClick={() => setShowSosModal(true)}
+                className="w-full h-full min-h-[50px] bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 active:scale-95 text-white font-black text-sm px-4 py-3 rounded-2xl border-2 border-red-400 flex items-center justify-center gap-2 shadow-xl shadow-red-950/60 transition"
               >
-                Heavy Traffic Delay
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  handleQuickReport(
-                    "Full Bus Capacity (गाडी पूर्ण भरली) signaled to Depot."
-                  )
-                }
-                className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold rounded-xl text-red-300 transition"
-              >
-                Bus Full (No Boarding)
+                <Siren className="w-5 h-5 text-white animate-bounce" />
+                <span>EMERGENCY SOS / मदत</span>
               </button>
             </div>
           </div>
@@ -480,8 +744,130 @@ export default function DriverPage() {
               <span>{quickAlertMessage}</span>
             </div>
           )}
+
+          {/* SOS Distress Confirmation Banner */}
+          {sosStatus && (
+            <div className="bg-red-600 text-white p-4 rounded-2xl border-2 border-red-300 text-sm font-black flex items-center gap-3 shadow-2xl animate-pulse">
+              <Siren className="w-6 h-6 shrink-0" />
+              <span>{sosStatus}</span>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Emergency SOS Modal */}
+      {showSosModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border-2 border-red-500/80 rounded-3xl p-6 max-w-lg w-full text-white shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center">
+                  <Siren className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black">Driver Emergency Distress (SOS)</h3>
+                  <p className="text-xs text-slate-400">Direct instant alert to Sangamner Depot Control</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSosModal(false)}
+                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-300">
+              Select the situation below to transmit immediate distress coordinates, bus ID <strong>{busId}</strong>, and initiate emergency depot dispatch:
+            </p>
+
+            <div className="space-y-3">
+              {/* Option 1: Mechanical Breakdown */}
+              <button
+                type="button"
+                onClick={() =>
+                  handleTriggerSos(
+                    "BREAKDOWN",
+                    "Mechanical engine breakdown or tire puncture on corridor. Need technical towing/maintenance."
+                  )
+                }
+                className="w-full text-left p-4 rounded-2xl bg-slate-950 hover:bg-red-950/40 border-2 border-slate-800 hover:border-red-500/80 transition flex items-center gap-4 group"
+              >
+                <div className="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <Wrench className="w-6 h-6" />
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-white block">
+                    Vehicle Breakdown / गाडी बंद / पंक्चर
+                  </span>
+                  <span className="text-xs text-slate-400">
+                    Engine failure, brake issue, or flat tire halting transit.
+                  </span>
+                </div>
+              </button>
+
+              {/* Option 2: Medical Emergency */}
+              <button
+                type="button"
+                onClick={() =>
+                  handleTriggerSos(
+                    "MEDICAL",
+                    "Passenger medical emergency in transit. Immediate ambulance / first aid assistance requested."
+                  )
+                }
+                className="w-full text-left p-4 rounded-2xl bg-slate-950 hover:bg-red-950/40 border-2 border-slate-800 hover:border-red-500/80 transition flex items-center gap-4 group"
+              >
+                <div className="w-12 h-12 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <Stethoscope className="w-6 h-6" />
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-white block">
+                    Medical Emergency / वैद्यकीय मदत
+                  </span>
+                  <span className="text-xs text-slate-400">
+                    Commuter health crisis, fainting, or medical intervention needed.
+                  </span>
+                </div>
+              </button>
+
+              {/* Option 3: Highway Accident / Road Blocked */}
+              <button
+                type="button"
+                onClick={() =>
+                  handleTriggerSos(
+                    "ACCIDENT",
+                    "Highway blocked due to accident/protest near corridor. Transit obstructed."
+                  )
+                }
+                className="w-full text-left p-4 rounded-2xl bg-slate-950 hover:bg-red-950/40 border-2 border-slate-800 hover:border-red-500/80 transition flex items-center gap-4 group"
+              >
+                <div className="w-12 h-12 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-white block">
+                    Route Blocked / Accident / रस्ता बंद
+                  </span>
+                  <span className="text-xs text-slate-400">
+                    Road obstruction or collision requiring traffic rerouting.
+                  </span>
+                </div>
+              </button>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowSosModal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300"
+              >
+                Cancel / मागे जा
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

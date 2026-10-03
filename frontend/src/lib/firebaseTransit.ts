@@ -190,6 +190,29 @@ export async function updateDriverLocation(
 }
 
 /**
+ * Check if the vehicle has entered the geofence of any corridor stop (threshold: 120m).
+ * Used for automatic arrival detection without driver manual intervention.
+ */
+export function checkGeofence(
+  lat: number,
+  lng: number,
+  stops: Stop[] = DEFAULT_STOPS,
+  radiusKm: number = 0.12 // 120 meters
+): { insideGeofence: boolean; stop: Stop | null; distanceMeters: number } {
+  for (const stop of stops) {
+    const distKm = haversineKm(lat, lng, stop.lat, stop.lng);
+    if (distKm <= radiusKm) {
+      return {
+        insideGeofence: true,
+        stop,
+        distanceMeters: Math.round(distKm * 1000),
+      };
+    }
+  }
+  return { insideGeofence: false, stop: null, distanceMeters: Infinity };
+}
+
+/**
  * Report incident alert or dispatch from driver or depot.
  */
 export async function broadcastIncidentAlert(
@@ -216,3 +239,34 @@ export async function broadcastIncidentAlert(
   const updated = [newAlert, ...currentAlerts.slice(0, 9)];
   await set(alertsRef, updated);
 }
+
+/**
+ * Emergency Breakdown / SOS Alert System for Real-World Field Deployments.
+ * Broadcasts high-priority distress signals to Depot Situation Room with GPS pinpoint.
+ */
+export async function broadcastEmergencySos(
+  busId: string,
+  alertType: "BREAKDOWN" | "MEDICAL" | "TRAFFIC" | "ACCIDENT",
+  details: string,
+  lat: number,
+  lng: number
+): Promise<void> {
+  if (!rtdb) return;
+
+  const titleMap = {
+    BREAKDOWN: "🚨 VEHICLE BREAKDOWN (गाडी बंद / पंक्चर)",
+    MEDICAL: "🚑 MEDICAL EMERGENCY (वैद्यकीय मदत आवश्यक)",
+    TRAFFIC: "🛑 HIGHWAY BLOCKED (रस्ता बंद / अपघात)",
+    ACCIDENT: "⚠️ ACCIDENT / COLLISION (अपघात नोंद)",
+  };
+
+  const fullMessage = `${titleMap[alertType] || "EMERGENCY"} - Bus ${busId}: ${details} [GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)}]`;
+
+  // 1. Post to high-priority alerts collection
+  await broadcastIncidentAlert(busId, fullMessage, "CRITICAL");
+
+  // 2. Mark bus status as "EMERGENCY" in live fleet state
+  const busStatusRef = ref(rtdb, `transit_state/buses/${busId}/status`);
+  await set(busStatusRef, `EMERGENCY: ${alertType}`);
+}
+

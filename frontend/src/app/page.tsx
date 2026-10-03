@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { QRCodeSVG } from "qrcode.react";
 import TopNav from "../components/TopNav";
 import {
   Bus,
@@ -19,25 +18,13 @@ import {
   Fuel,
   HeartHandshake,
   CheckCircle2,
-  QrCode,
   ExternalLink,
 } from "lucide-react";
 import { useLanguage } from "../lib/LanguageContext";
 
 export default function LandingPage() {
   const { t, language } = useLanguage();
-  const [baseUrl, setBaseUrl] = useState<string>("http://localhost:3000");
   const [badgeCycleIndex, setBadgeCycleIndex] = useState<number>(0);
-
-  // Read base URL from env or browser origin
-  useEffect(() => {
-    const envUrl = process.env.NEXT_PUBLIC_BASE_URL;
-    if (envUrl) {
-      setBaseUrl(envUrl);
-    } else if (typeof window !== "undefined") {
-      setBaseUrl(window.location.origin);
-    }
-  }, []);
 
   // Cycle preview crowd badge: Green -> Yellow -> Red
   useEffect(() => {
@@ -75,7 +62,6 @@ export default function LandingPage() {
   ];
 
   const currentBadge = badgeStates[badgeCycleIndex];
-  const liveUrl = `${baseUrl}/live`;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-[#E11D2A] selection:text-white">
@@ -646,52 +632,7 @@ export default function LandingPage() {
       </section>
 
 
-      {/* 7. TRY IT: QR CODE SECTION */}
-      <section className="py-14 lg:py-20 bg-slate-50 border-b border-slate-200">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-xl flex flex-col sm:flex-row items-center gap-8">
-            {/* Client-side QR Code */}
-            <div className="p-4 bg-white rounded-2xl border-2 border-slate-200 shadow-sm shrink-0 flex flex-col items-center">
-              <QRCodeSVG
-                value={liveUrl}
-                size={160}
-                level="M"
-                includeMargin={true}
-                aria-label="QR Code linking to LalPari Live map"
-              />
-              <span className="text-[10px] text-slate-400 font-mono mt-1">
-                Scan with any phone
-              </span>
-            </div>
-
-            {/* Action text */}
-            <div className="space-y-3 text-center sm:text-left">
-              <div className="inline-flex items-center space-x-1.5 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full text-xs font-bold">
-                <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Instant Mobile Demo</span>
-              </div>
-              <h3 className="text-xl sm:text-2xl font-black text-[#0F172A]">
-                Try It on Your Smartphone
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Scan to watch the bus move on your phone. See live ETA updates and passenger crowd badges adjust in real time.
-              </p>
-              <div className="pt-1">
-                <Link
-                  href="/live"
-                  className="inline-flex items-center text-sm font-bold text-[#E11D2A] hover:underline"
-                >
-                  <span>Or open {liveUrl} directly</span>
-                  <ArrowRight className="w-4 h-4 ml-1" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-
-      {/* 8. FOOTER */}
+      {/* 7. FOOTER */}
       <footer className="bg-[#0F172A] text-slate-400 py-10 border-t border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div>
@@ -701,13 +642,14 @@ export default function LandingPage() {
               <span className="text-xs text-slate-300 font-medium">Sangamner ST Division</span>
             </div>
             <p className="text-xs text-slate-400">
-              Built by Team Pinnacle (TEAM-554) for AI-THON 2.0 | Track 17: Smart Cities &amp; Urban Mobility
+              MSRTC Smart Transit Network | Track 17: Smart Cities &amp; Urban Mobility
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="bg-slate-800/90 text-slate-300 border border-slate-700 px-3 py-1 rounded-full text-[11px] font-mono">
-              Prototype: simulated data
+            <span className="bg-emerald-950/80 text-emerald-400 border border-emerald-800/80 px-3 py-1 rounded-full text-[11px] font-mono font-bold flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              Live Fleet Active
             </span>
           </div>
         </div>

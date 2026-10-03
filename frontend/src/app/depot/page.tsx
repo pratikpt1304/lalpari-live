@@ -327,43 +327,62 @@ export default function DepotDashboardPage() {
         ) : (
           /* Authenticated High-Tech Depot Console */
           <>
-            {/* RED ALERT BANNER (Triggers dynamically when occupancy > 80%) */}
+            {/* ALERT BANNERS (Emergency SOS Distress & Dynamic Overload Alerts) */}
             {alerts.length > 0 &&
-              alerts.map((alert) => (
-                <div
-                  key={alert.id}
-                  className="bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2 border-red-400/80 animate-pulse"
-                >
-                  <div className="flex items-center space-x-4">
-                    <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center shrink-0 border border-white/30 shadow-inner">
-                      <AlertTriangle className="w-8 h-8 text-white" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="bg-black/30 text-[11px] px-2.5 py-0.5 rounded-full font-black tracking-wider uppercase border border-white/20">
-                          CRITICAL OVERLOAD ALERT
-                        </span>
-                        <span className="text-xs text-red-100 font-mono font-bold">
-                          Vehicle: {alert.bus_id}
-                        </span>
-                      </div>
-                      <h2 className="text-xl sm:text-2xl font-black tracking-tight mt-1">
-                        {alert.message}
-                      </h2>
-                    </div>
-                  </div>
+              alerts.map((alert) => {
+                const isSos =
+                  alert.severity === "CRITICAL" ||
+                  alert.message.includes("BREAKDOWN") ||
+                  alert.message.includes("EMERGENCY") ||
+                  alert.message.includes("🚨") ||
+                  alert.message.includes("गाडी बंद");
 
-                  <div className="shrink-0">
-                    <button
-                      onClick={() => handleDispatchFeeder(alert.route_name)}
-                      className="w-full sm:w-auto bg-white text-red-700 hover:bg-red-50 active:scale-95 font-black text-sm px-6 py-4 rounded-2xl shadow-2xl transition flex items-center justify-center gap-2.5 border-2 border-red-100"
-                    >
-                      <Send className="w-5 h-5 text-red-600" />
-                      <span>DISPATCH EXTRA FEEDER BUS</span>
-                    </button>
+                return (
+                  <div
+                    key={alert.id}
+                    className={`rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2 animate-pulse ${
+                      isSos
+                        ? "bg-gradient-to-r from-red-700 via-rose-700 to-amber-700 text-white border-red-300 shadow-red-950/80"
+                        : "bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white border-red-400/80"
+                    }`}
+                  >
+                    <div className="flex items-center space-x-4">
+                      <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center shrink-0 border border-white/30 shadow-inner">
+                        <AlertTriangle className="w-8 h-8 text-white" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-[11px] px-2.5 py-0.5 rounded-full font-black tracking-wider uppercase border ${
+                              isSos
+                                ? "bg-red-950/80 text-yellow-300 border-yellow-400/60"
+                                : "bg-black/30 text-white border-white/20"
+                            }`}
+                          >
+                            {isSos ? "🚨 DRIVER EMERGENCY SOS DISTRESS" : "CRITICAL OVERLOAD ALERT"}
+                          </span>
+                          <span className="text-xs text-red-100 font-mono font-bold">
+                            Vehicle: {alert.bus_id}
+                          </span>
+                        </div>
+                        <h2 className="text-xl sm:text-2xl font-black tracking-tight mt-1">
+                          {alert.message}
+                        </h2>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 flex flex-wrap gap-2">
+                      <button
+                        onClick={() => handleDispatchFeeder(alert.route_name)}
+                        className="w-full sm:w-auto bg-white text-red-700 hover:bg-red-50 active:scale-95 font-black text-sm px-6 py-4 rounded-2xl shadow-2xl transition flex items-center justify-center gap-2.5 border-2 border-red-100"
+                      >
+                        <Send className="w-5 h-5 text-red-600" />
+                        <span>{isSos ? "DISPATCH RECOVERY / RELIEF BUS" : "DISPATCH EXTRA FEEDER BUS"}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
 
             {/* Feeder Dispatched Confirmation Banner */}
             {dispatchedBus && (
