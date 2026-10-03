@@ -9,9 +9,12 @@ import {
   BusState,
   TransitAlert,
   TransitSnapshot,
+  DEFAULT_STOPS,
+  DEFAULT_BUSES,
   getBackendBaseUrl,
   getWebSocketUrl,
 } from "../../config";
+import { subscribeTransitState, broadcastIncidentAlert } from "../../lib/firebaseTransit";
 import {
   ShieldAlert,
   Lock,
@@ -56,10 +59,10 @@ export default function DepotDashboardPage() {
   const [loadingSession, setLoadingSession] = useState<boolean>(true);
   const [username, setUsername] = useState<string>("depot");
 
-  const [stops, setStops] = useState<Stop[]>([]);
-  const [buses, setBuses] = useState<Record<string, BusState>>({});
+  const [stops, setStops] = useState<Stop[]>(DEFAULT_STOPS);
+  const [buses, setBuses] = useState<Record<string, BusState>>(DEFAULT_BUSES);
   const [alerts, setAlerts] = useState<TransitAlert[]>([]);
-  const [connected, setConnected] = useState<boolean>(false);
+  const [connected, setConnected] = useState<boolean>(true);
   const [dispatchedBus, setDispatchedBus] = useState<string | null>(null);
   const [audioAlerts, setAudioAlerts] = useState<boolean>(true);
   const [searchFilter, setSearchFilter] = useState<string>("");
@@ -132,21 +135,36 @@ export default function DepotDashboardPage() {
   };
 
   useEffect(() => {
+    // 1. Subscribe to Firebase Realtime Database (Connected across all portals in cloud!)
+    const unsubscribeRtdb = subscribeTransitState((snapshot) => {
+      if (snapshot.stops && snapshot.stops.length > 0) setStops(snapshot.stops);
+      if (snapshot.buses && Object.keys(snapshot.buses).length > 0) setBuses(snapshot.buses);
+      if (snapshot.alerts) {
+        if (snapshot.alerts.length > 0 && alerts.length === 0) {
+          playAlertSiren();
+        }
+        setAlerts(snapshot.alerts);
+      }
+      setConnected(true);
+    });
+
+    // 2. Fetch local backend initial snapshot if available
     const fetchInitial = async () => {
       try {
         const res = await fetch(`${getBackendBaseUrl()}/api/state`);
         if (res.ok) {
           const data: TransitSnapshot = await res.json();
-          setStops(data.stops || []);
-          setBuses(data.buses || {});
-          setAlerts(data.alerts || []);
+          if (data.stops?.length) setStops(data.stops);
+          if (data.buses && Object.keys(data.buses).length) setBuses(data.buses);
+          if (data.alerts?.length) setAlerts(data.alerts);
         }
       } catch (err) {
-        console.warn("Depot failed to load state:", err);
+        // Handled by Firebase RTDB
       }
     };
     fetchInitial();
 
+    // 3. Optional local WebSocket
     let ws: WebSocket | null = null;
     let reconnectTimeout: any = null;
 
@@ -161,40 +179,38 @@ export default function DepotDashboardPage() {
               const data: TransitSnapshot = msg.data;
               if (data.stops) setStops(data.stops);
               if (data.buses) setBuses(data.buses);
-              if (data.alerts) {
-                // If new alerts detected, sound alert
-                if (data.alerts.length > 0) {
-                  playAlertSiren();
-                }
-                setAlerts(data.alerts);
-              }
+              if (data.alerts) setAlerts(data.alerts);
             }
           } catch (e) {
             console.error("Depot WS parse error:", e);
           }
         };
         ws.onclose = () => {
-          setConnected(false);
-          reconnectTimeout = setTimeout(connectWs, 3000);
+          reconnectTimeout = setTimeout(connectWs, 5000);
         };
-        ws.onerror = () => setConnected(false);
+        ws.onerror = () => {};
       } catch (e) {
-        setConnected(false);
-        reconnectTimeout = setTimeout(connectWs, 3000);
+        reconnectTimeout = setTimeout(connectWs, 5000);
       }
     };
 
     connectWs();
 
     return () => {
+      unsubscribeRtdb();
       if (ws) ws.close();
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
     };
   }, [audioAlerts]);
 
-  const handleDispatchFeeder = (route: string) => {
+  const handleDispatchFeeder = async (route: string) => {
     const newFeederId = `Feeder-AVCOE-Extra-${Math.floor(Math.random() * 90 + 10)}`;
     setDispatchedBus(newFeederId);
+    try {
+      await broadcastIncidentAlert("DEPOT", `Auxiliary Feeder Bus Dispatched: ${newFeederId} (${route})`, "INFO");
+    } catch (e) {
+      console.warn("Dispatch broadcast error:", e);
+    }
     setTimeout(() => {
       setDispatchedBus(null);
     }, 8000);

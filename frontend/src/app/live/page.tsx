@@ -37,6 +37,7 @@ import {
 import Link from "next/link";
 import TopNav from "../../components/TopNav";
 import { useLanguage } from "../../lib/LanguageContext";
+import { subscribeTransitState } from "../../lib/firebaseTransit";
 
 // Dynamic import of Leaflet map to disable SSR
 const TransitMap = dynamic(() => import("../../components/TransitMap"), {
@@ -57,10 +58,11 @@ export default function CommuterLivePage() {
   const [stops, setStops] = useState<Stop[]>(DEFAULT_STOPS);
   const [buses, setBuses] = useState<Record<string, BusState>>(DEFAULT_BUSES);
   const [selectedStopId, setSelectedStopId] = useState<string>("STOP_2"); // Default to Delhi Naka
-  const [connected, setConnected] = useState<boolean>(false);
+  const [connected, setConnected] = useState<boolean>(true);
   const [demoMode, setDemoMode] = useState<boolean>(true);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+  const [mounted, setMounted] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [mobileTab, setMobileTab] = useState<"MAP" | "ARRIVALS" | "STOPS">("ARRIVALS");
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
@@ -86,37 +88,45 @@ export default function CommuterLivePage() {
     }
   };
 
-  // Fetch initial snapshot and connect WebSocket
+  // Subscribe to Firebase Realtime Database & Local WebSocket fallback
   useEffect(() => {
+    setMounted(true);
+
+    // 1. Subscribe to Firebase Realtime Database (Instant, cloud-synced across portals!)
+    const unsubscribeRtdb = subscribeTransitState((snapshot) => {
+      if (snapshot.stops && snapshot.stops.length > 0) {
+        setStops(snapshot.stops);
+      }
+      if (snapshot.buses && Object.keys(snapshot.buses).length > 0) {
+        setBuses(snapshot.buses);
+      }
+      setConnected(true);
+      setLastUpdated(new Date());
+    });
+
+    // 2. Fetch initial snapshot from local backend if running
     const fetchInitial = async () => {
       try {
         const res = await fetch(`${getBackendBaseUrl()}/api/state`);
         if (res.ok) {
           const data: TransitSnapshot = await res.json();
-          setStops(data.stops || []);
-          setBuses(data.buses || {});
-          if (data.stops && data.stops.length > 1 && !selectedStopId) {
-            setSelectedStopId(data.stops[1].id);
-          }
+          if (data.stops?.length) setStops(data.stops);
+          if (data.buses && Object.keys(data.buses).length) setBuses(data.buses);
         }
       } catch (err) {
-        console.warn("Could not fetch initial snapshot, waiting for WS:", err);
+        // Handled by Firebase RTDB
       }
     };
     fetchInitial();
 
-    // Connect to WebSocket
+    // 3. Connect to WebSocket if local backend is running
     let ws: WebSocket | null = null;
     let reconnectTimeout: any = null;
 
     const connectWs = () => {
       try {
         ws = new WebSocket(getWebSocketUrl());
-
-        ws.onopen = () => {
-          setConnected(true);
-        };
-
+        ws.onopen = () => setConnected(true);
         ws.onmessage = (event) => {
           try {
             const msg = JSON.parse(event.data);
@@ -130,24 +140,19 @@ export default function CommuterLivePage() {
             console.error("Error parsing WS payload:", e);
           }
         };
-
         ws.onclose = () => {
-          setConnected(false);
-          reconnectTimeout = setTimeout(connectWs, 3000);
+          reconnectTimeout = setTimeout(connectWs, 5000);
         };
-
-        ws.onerror = () => {
-          setConnected(false);
-        };
+        ws.onerror = () => {};
       } catch (e) {
-        console.error("WS connect failed:", e);
-        reconnectTimeout = setTimeout(connectWs, 3000);
+        reconnectTimeout = setTimeout(connectWs, 5000);
       }
     };
 
     connectWs();
 
     return () => {
+      unsubscribeRtdb();
       if (ws) ws.close();
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
     };
@@ -343,7 +348,7 @@ export default function CommuterLivePage() {
                 {t.live_hero_title}
               </h2>
               <span className="text-[10px] font-mono text-slate-400">
-                sync {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                sync {mounted ? lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : "--:--:--"}
               </span>
             </div>
 

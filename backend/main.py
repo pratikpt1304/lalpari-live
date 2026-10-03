@@ -2,6 +2,7 @@ import asyncio
 import json
 import math
 import time
+import requests
 from typing import Dict, List, Any, Optional, Set
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -200,6 +201,20 @@ class TransitState:
 state = TransitState()
 
 
+# Firebase Realtime Database Cloud Sync
+FIREBASE_RTDB_URL = "https://lalpari-live-default-rtdb.firebaseio.com/transit_state.json"
+
+async def sync_to_firebase(snapshot: Dict[str, Any]):
+    try:
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(
+            None,
+            lambda: requests.put(FIREBASE_RTDB_URL, json=snapshot, timeout=2.5)
+        )
+    except Exception:
+        pass
+
+
 # Broadcast helper
 async def broadcast_state():
     snapshot = state.get_snapshot()
@@ -211,6 +226,9 @@ async def broadcast_state():
         except Exception:
             disconnected.add(ws)
     state.live_connections.difference_update(disconnected)
+
+    # Automatically sync to Firebase Realtime Database cloud relay
+    asyncio.create_task(sync_to_firebase(snapshot))
 
 
 # Data Models

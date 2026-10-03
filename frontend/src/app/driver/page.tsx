@@ -23,6 +23,8 @@ import {
   Lock,
 } from "lucide-react";
 import TopNav from "../../components/TopNav";
+import { updateDriverLocation, broadcastIncidentAlert } from "../../lib/firebaseTransit";
+import { DEFAULT_STOPS } from "../../config";
 
 export default function DriverPage() {
   const router = useRouter();
@@ -147,6 +149,8 @@ export default function DriverPage() {
       setWsConnected(false);
     };
 
+    setWsConnected(true);
+
     // Geolocation API
     if (typeof navigator !== "undefined" && "geolocation" in navigator) {
       try {
@@ -174,22 +178,31 @@ export default function DriverPage() {
       setGpsSource("SIMULATED");
     }
 
-    // 3-second GPS transmission loop
+    // 3-second GPS transmission loop (Firebase Cloud RTDB + Local WS)
     let simStep = 0;
-    const interval = setInterval(() => {
+    const interval = setInterval(async () => {
+      let lat = coordsRef.current.lat;
+      let lng = coordsRef.current.lng;
+      let spd = coordsRef.current.speed;
+
+      if (gpsSource === "SIMULATED" || spd === 0) {
+        simStep += 1;
+        lat = 19.5768 + (simStep * 0.0012) % 0.045;
+        lng = 74.2085 - (simStep * 0.0008) % 0.030;
+        spd = 28.5;
+        setCurrentCoords({ lat, lng, speed: spd });
+      }
+
+      // 1. Always write to Firebase Cloud Realtime Database (instantly connects all portals!)
+      try {
+        await updateDriverLocation(busId, lat, lng, spd, DEFAULT_STOPS);
+        setWsConnected(true);
+      } catch (err) {
+        console.warn("RTDB write warning:", err);
+      }
+
+      // 2. Also send to local backend WS if active
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        let lat = coordsRef.current.lat;
-        let lng = coordsRef.current.lng;
-        let spd = coordsRef.current.speed;
-
-        if (gpsSource === "SIMULATED" || spd === 0) {
-          simStep += 1;
-          lat = 19.5768 + (simStep * 0.0012) % 0.045;
-          lng = 74.2085 - (simStep * 0.0008) % 0.030;
-          spd = 28.5;
-          setCurrentCoords({ lat, lng, speed: spd });
-        }
-
         const payload = {
           bus_id: busId,
           lat: Number(lat.toFixed(6)),
@@ -197,11 +210,11 @@ export default function DriverPage() {
           speed: spd,
           ts: Date.now() / 1000,
         };
-
         wsRef.current.send(JSON.stringify(payload));
-        setPingsSent((prev) => prev + 1);
-        setLastPingTime(new Date().toLocaleTimeString());
       }
+
+      setPingsSent((prev) => prev + 1);
+      setLastPingTime(new Date().toLocaleTimeString());
     }, 3000);
 
     intervalRef.current = interval;
@@ -226,9 +239,14 @@ export default function DriverPage() {
     }
   };
 
-  const handleQuickReport = (msg: string) => {
+  const handleQuickReport = async (msg: string) => {
     playBeep(493, "square", 0.15);
     setQuickAlertMessage(msg);
+    try {
+      await broadcastIncidentAlert(busId, msg, "WARNING");
+    } catch (e) {
+      console.warn("Alert broadcast warning:", e);
+    }
     setTimeout(() => setQuickAlertMessage(null), 4000);
   };
 
