@@ -215,6 +215,9 @@ function LoginForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {role === "driver" ? (
             <>
+              {/* Hidden username for browser accessibility and password manager compliance */}
+              <input type="hidden" name="username" autoComplete="username" value={busId} />
+
               {/* Bus Selection */}
               <div>
                 <label htmlFor="assigned-bus" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
