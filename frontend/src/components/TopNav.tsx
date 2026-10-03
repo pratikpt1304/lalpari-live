@@ -23,20 +23,7 @@ export default function TopNav() {
   useEffect(() => {
     let isMounted = true;
     const checkSession = async () => {
-      try {
-        const res = await fetch("/api/session");
-        if (res.ok) {
-          const data = await res.json();
-          if (isMounted && data.authenticated) {
-            setSession(data);
-            return;
-          }
-        }
-      } catch (err) {
-        // Fall through to localStorage
-      }
-
-      // Static fallback for Firebase Hosting
+      // 1. Check client-side session first (instant & zero 404s on static CDN)
       if (typeof window !== "undefined") {
         const stored = localStorage.getItem("lalpari_session");
         if (stored) {
@@ -47,6 +34,22 @@ export default function TopNav() {
               return;
             }
           } catch (e) {}
+        }
+      }
+
+      // 2. On local Next.js dev server, check cookie-backed session API
+      if (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+        try {
+          const res = await fetch("/api/session");
+          if (res.ok) {
+            const data = await res.json();
+            if (isMounted && data.authenticated) {
+              setSession(data);
+              return;
+            }
+          }
+        } catch (err) {
+          // Fall through
         }
       }
 

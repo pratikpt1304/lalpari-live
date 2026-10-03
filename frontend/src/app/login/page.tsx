@@ -217,12 +217,14 @@ function LoginForm() {
             <>
               {/* Bus Selection */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label htmlFor="assigned-bus" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
                   Assigned Bus (गाडी क्रमांक)
                 </label>
                 <div className="relative">
                   <Bus className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
                   <select
+                    id="assigned-bus"
+                    name="busId"
                     value={busId}
                     onChange={(e) => setBusId(e.target.value)}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl py-3 pl-10 pr-8 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#E11D2A] focus:border-transparent transition-all appearance-none cursor-pointer"
@@ -239,12 +241,15 @@ function LoginForm() {
 
               {/* Driver PIN */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label htmlFor="driver-pin" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
                   4-Digit Driver PIN
                 </label>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
                   <input
+                    id="driver-pin"
+                    name="pin"
+                    autoComplete="current-password"
                     type={showPassword ? "text" : "password"}
                     inputMode="numeric"
                     maxLength={6}
@@ -273,12 +278,15 @@ function LoginForm() {
             <>
               {/* Depot Controller Username */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label htmlFor="depot-username" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
                   Controller Username
                 </label>
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
                   <input
+                    id="depot-username"
+                    name="username"
+                    autoComplete="username"
                     type="text"
                     placeholder="depot"
                     value={username}
@@ -291,12 +299,15 @@ function LoginForm() {
 
               {/* Depot Controller Password */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label htmlFor="depot-password" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
                   Password
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
                   <input
+                    id="depot-password"
+                    name="password"
+                    autoComplete="current-password"
                     type={showPassword ? "text" : "password"}
                     placeholder="depot123"
                     value={password}

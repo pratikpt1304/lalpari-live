@@ -31,35 +31,51 @@ In rural and semi-urban India, especially across Maharashtra's vast **MSRTC (Mah
 
 ---
 
-## 🏗️ Architecture & Data Flow
+## 🏗️ Architecture & Real-Time Cloud Sync
 
 ```mermaid
 flowchart TD
-    subgraph Edge["In-Bus Edge Telemetry"]
-        DriverPhone["📱 Driver Smartphone<br/>(/driver)<br/>GPS watchPosition @ 3s"]
-        DoorCam["📷 Bus Door Camera<br/>(vision/count.py)<br/>YOLOv8 + ByteTrack"]
+    subgraph Edge["1. In-Bus Telemetry & Edge AI"]
+        DriverPhone["📱 Driver Cockpit (/driver)<br/>Device GPS / Corridor Sim @ 3s"]
+        DoorCam["📷 Door Camera (vision/count.py)<br/>YOLOv8 + ByteTrack Tripwire"]
     end
 
-    subgraph Cloud["Backend State & Compute Engine"]
-        FastAPI["🚀 FastAPI WebSocket Hub<br/>(backend/main.py)"]
-        Haversine["📐 Smoothed ETA Engine<br/>Haversine + Moving Avg + Speed Floor"]
-        CrowdEngine["👥 Crowd Level Classifier<br/>Green &lt; 50% | Yellow 50-80% | Red &gt; 80%"]
-        AlertEngine["🚨 Critical Alert Engine<br/>Triggers when Occupancy &gt; 80%"]
+    subgraph CloudRelay["2. Firebase Cloud Real-Time Mesh (Zero Cold Start)"]
+        RTDB["🔥 Firebase Realtime Database<br/>/transit_state (Latency &lt; 50ms)<br/>24/7 Always-On Serverless Hub"]
     end
 
-    subgraph Clients["User Touchpoints"]
-        Commuter["🗺️ Commuter Live Radar<br/>(/live &amp; lalpari-live.web.app)<br/>Leaflet Map + Live ETAs"]
-        Depot["🏢 Depot Situation Room<br/>(/depot)<br/>Fleet Table + 1-Click Feeder Dispatch"]
+    subgraph LocalEngine["3. Local Compute Engine (Optional Offline)"]
+        FastAPI["🚀 FastAPI Backend (port 8000)<br/>Haversine ETA + Moving Avg Speed"]
     end
 
-    DriverPhone -->|"GPS Telemetry (WebSocket @ 3s)"| FastAPI
-    DoorCam -->|"Passenger Count (HTTP POST)"| FastAPI
-    FastAPI --> Haversine
-    FastAPI --> CrowdEngine
-    CrowdEngine --> AlertEngine
-    AlertEngine -->|"Live State Broadcast (WebSocket)"| Commuter
-    AlertEngine -->|"Live State Broadcast (WebSocket)"| Depot
+    subgraph Clients["4. Live Stakeholder Dashboards"]
+        Commuter["🗺️ Commuter Radar (/live)<br/>• Marathi &amp; English Bilingual<br/>• Web Speech Voice Audio<br/>• Live Moving Leaflet Marker"]
+        Depot["🏢 Depot Command Center (/depot)<br/>• Tactical GIS Fleet Overview<br/>• 1-Click Feeder Dispatch<br/>• Critical Audio Siren (>80%)"]
+    end
+
+    DriverPhone -->|"Live GPS Sync @ 3s"| RTDB
+    DoorCam -->|"Occupancy Sync"| FastAPI
+    FastAPI -.->|"Mirror to Cloud"| RTDB
+    DriverPhone -.->|"Local Fallback WS"| FastAPI
+
+    RTDB ==>|"Real-Time Push (onValue)"| Commuter
+    RTDB ==>|"Real-Time Push (onValue)"| Depot
 ```
+
+---
+
+## 🌟 Key Highlights & Regional Innovation
+
+1. **⚡ Zero Cold-Start Cloud Sync (Firebase Realtime Database)**:
+   - All 3 portals (`/driver`, `/live`, `/depot`) are connected via Firebase Realtime Database with **sub-50ms latency**.
+   - Judges and reviewers opening the site experience **instant zero-second loading** without server spin-up delays.
+2. **文A Marathi (मराठी) Bilingual Localization**:
+   - Complete Maharashtra-native localization switchable via the `文A मराठी ↔ English` toggle pill.
+   - All stop names, route corridors, crowd levels, and status indicators render authentically in Marathi script (*उदा. संगमनेर बस स्थानक, जागा उपलब्ध आहे, सफर सुरू करा*).
+3. **🔊 Accessible Web Speech Voice Announcements ("आवाज सूचना")**:
+   - With one click, commuters hear clear synthesized audio announcements in Marathi or English before boarding:  
+     *"सावधान, बस क्रमांक MH-17-4521 पुढील 2 मिनिटांत दिल्ली नाका येथे पोहोचत आहे. प्रवासी भार मध्यम आहे."*
+   - Preceded by an acoustic Web Audio API attention chime.
 
 ---
 
@@ -111,6 +127,19 @@ flowchart TD
 
 * **Brute-Force Guard**: In-memory IP rate limiter automatically blocks requests with **HTTP 429 (Cooldown: 60s)** after 5 consecutive failed attempts.
 * **Role Isolation**: Driver sessions cannot access the Depot console; Depot sessions cannot access the Driver cockpit.
+
+### ⚙️ Environment Variables & Configuration
+
+Create a `.env.local` inside `frontend/` (or copy from `.env.example`):
+
+| Variable | Default Value | Description |
+|---|---|---|
+| `DEMO_DRIVER_PIN` | `1234` | Driver login PIN |
+| `DEMO_DEPOT_USER` | `depot` | Depot controller username |
+| `DEMO_DEPOT_PASSWORD` | `depot123` | Depot controller password |
+| `AUTH_SECRET` | `change-me-secret-key-32-chars-min!` | HMAC signature secret for HTTP-only cookies |
+| `DEMO_DRIVER_TOKEN` | `demo-driver-token` | Authenticated driver token for WebSocket validation |
+| `NEXT_PUBLIC_BACKEND_URL` | *(Empty on cloud)* | Custom backend endpoint override (e.g. `http://localhost:8000`) |
 
 ---
 
