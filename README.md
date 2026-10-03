@@ -35,30 +35,30 @@ In rural and semi-urban India, especially across Maharashtra's vast **MSRTC (Mah
 
 ```mermaid
 flowchart TD
-    subgraph Edge["🚌 In-Bus Edge Telemetry"]
+    subgraph Edge["In-Bus Edge Telemetry"]
         DriverPhone["📱 Driver Smartphone<br/>(/driver)<br/>GPS watchPosition @ 3s"]
         DoorCam["📷 Bus Door Camera<br/>(vision/count.py)<br/>YOLOv8 + ByteTrack"]
     end
 
-    subgraph Cloud["⚡ Backend State & Compute Engine"]
+    subgraph Cloud["Backend State & Compute Engine"]
         FastAPI["🚀 FastAPI WebSocket Hub<br/>(backend/main.py)"]
         Haversine["📐 Smoothed ETA Engine<br/>Haversine + Moving Avg + Speed Floor"]
-        CrowdEngine["👥 Crowd Level Classifier<br/>Green &lt;50% | Yellow 50-80% | Red &gt;80%"]
+        CrowdEngine["👥 Crowd Level Classifier<br/>Green &lt; 50% | Yellow 50-80% | Red &gt; 80%"]
         AlertEngine["🚨 Critical Alert Engine<br/>Triggers when Occupancy &gt; 80%"]
     end
 
-    subgraph Clients["🖥️ User Touchpoints"]
-        Commuter["🗺️ Commuter Live Radar<br/>(/live & lalpari-live.web.app)<br/>Leaflet Map + Live ETAs"]
+    subgraph Clients["User Touchpoints"]
+        Commuter["🗺️ Commuter Live Radar<br/>(/live &amp; lalpari-live.web.app)<br/>Leaflet Map + Live ETAs"]
         Depot["🏢 Depot Situation Room<br/>(/depot)<br/>Fleet Table + 1-Click Feeder Dispatch"]
     end
 
-    DriverPhone -->|ws://.../ws/driver/{bus_id}?token=...| FastAPI
-    DoorCam -->|POST /api/occupancy| FastAPI
+    DriverPhone -->|"GPS Telemetry (WebSocket @ 3s)"| FastAPI
+    DoorCam -->|"Passenger Count (HTTP POST)"| FastAPI
     FastAPI --> Haversine
     FastAPI --> CrowdEngine
     CrowdEngine --> AlertEngine
-    AlertEngine -->|ws://.../ws/live| Commuter
-    AlertEngine -->|ws://.../ws/live| Depot
+    AlertEngine -->|"Live State Broadcast (WebSocket)"| Commuter
+    AlertEngine -->|"Live State Broadcast (WebSocket)"| Depot
 ```
 
 ---
