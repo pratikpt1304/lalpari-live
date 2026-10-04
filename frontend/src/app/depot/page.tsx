@@ -44,12 +44,12 @@ import TopNav from "../../components/TopNav";
 const TransitMap = dynamic(() => import("../../components/TransitMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full min-h-[420px] bg-slate-900 animate-pulse rounded-2xl flex flex-col items-center justify-center text-slate-400 font-medium p-6 border border-slate-800">
-      <div className="w-12 h-12 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-500 mb-3 animate-spin">
+    <div className="w-full h-full min-h-[420px] bg-white animate-pulse rounded-2xl flex flex-col items-center justify-center text-slate-500 font-medium p-6 border border-slate-200">
+      <div className="w-12 h-12 rounded-full bg-red-100 border border-red-200 flex items-center justify-center text-red-600 mb-3 animate-spin">
         <Compass className="w-6 h-6" />
       </div>
-      <span className="text-sm font-bold text-slate-200">Loading Transit Situation Room...</span>
-      <span className="text-xs text-slate-500 mt-1">Connecting to Sangamner GIS feed</span>
+      <span className="text-sm font-bold text-slate-800">Loading Transit Situation Room...</span>
+      <span className="text-xs text-slate-400 mt-1">Connecting to Sangamner GIS feed</span>
     </div>
   ),
 });
@@ -237,34 +237,34 @@ export default function DepotDashboardPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#0F172A] text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       <TopNav />
 
       {/* Controller Mission Header */}
-      <header className="bg-slate-950 border-b border-slate-800 px-4 sm:px-6 py-3.5 sticky top-[48px] z-30 shadow-xl">
+      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 sticky top-[48px] z-30 shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center space-x-3">
             <Link
               href="/live"
-              className="p-2 rounded-xl bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 transition border border-slate-800"
+              className="p-2 rounded-xl bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200 transition border border-slate-200"
               title="Return to Live Map"
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black tracking-tight text-white">
+                <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900">
                   LalPari Transit Operations Center
                 </h1>
-                <span className="text-[10px] bg-red-600/30 text-red-300 border border-red-500/40 px-2 py-0.5 rounded font-mono font-bold">
+                <span className="text-[10px] bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 rounded font-mono font-bold">
                   MSRTC DEPOT CONTROL
                 </span>
-                <span className="text-[11px] bg-blue-950/90 text-blue-300 border border-blue-800/80 px-2 py-0.5 rounded font-mono font-bold flex items-center gap-1">
+                <span className="text-[11px] bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-mono font-bold flex items-center gap-1">
                   <span>Operator:</span>
-                  <span className="text-white">{username}</span>
+                  <span className="text-blue-950 font-bold">{username}</span>
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 Sangamner Division &bull; Corridor Real-Time Situation &amp; Automated Feeder Dispatch
               </p>
             </div>
@@ -276,32 +276,32 @@ export default function DepotDashboardPage() {
               onClick={() => setAudioAlerts(!audioAlerts)}
               className={`p-2 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 ${
                 audioAlerts
-                  ? "bg-red-600/20 text-red-400 border-red-500/40"
-                  : "bg-slate-900 text-slate-500 border-slate-800"
+                  ? "bg-red-50 text-red-700 border-red-200"
+                  : "bg-slate-100 text-slate-600 border-slate-200"
               }`}
               title="Toggle audio siren on capacity overload"
             >
-              {audioAlerts ? <Bell className="w-4 h-4 text-red-400" /> : <BellOff className="w-4 h-4" />}
+              {audioAlerts ? <Bell className="w-4 h-4 text-red-600" /> : <BellOff className="w-4 h-4" />}
               <span className="hidden md:inline">{audioAlerts ? "Sirens ON" : "Sirens OFF"}</span>
             </button>
 
             {/* Export CSV Report */}
             <button
               onClick={handleExportData}
-              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-bold transition flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Export Log</span>
             </button>
 
             {/* Status Beacon */}
-            <div className="flex items-center space-x-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
+            <div className="flex items-center space-x-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
               <span
                 className={`w-2 h-2 rounded-full ${
-                  connected ? "bg-emerald-400 animate-ping" : "bg-red-400"
+                  connected ? "bg-emerald-500 animate-ping" : "bg-red-500"
                 }`}
               />
-              <span className={connected ? "text-emerald-400 font-bold" : "text-red-400 font-bold"}>
+              <span className={connected ? "text-emerald-700 font-bold" : "text-red-700 font-bold"}>
                 {connected ? "DISPATCH SYNC" : "OFFLINE"}
               </span>
             </div>
@@ -313,10 +313,10 @@ export default function DepotDashboardPage() {
       <main className="flex-1 p-3 sm:p-6 max-w-7xl w-full mx-auto space-y-5">
         {loadingSession ? (
           /* Session Loading Gate */
-          <div className="max-w-md mx-auto my-14 bg-slate-900 p-8 rounded-3xl border border-slate-800 text-center text-slate-400 shadow-2xl space-y-3">
-            <div className="w-10 h-10 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <p className="text-sm font-bold text-white">Verifying Depot Controller Session...</p>
-            <p className="text-xs text-slate-400">Connecting to MSRTC Transit Situation Room</p>
+          <div className="max-w-md mx-auto my-14 bg-white p-8 rounded-3xl border-2 border-slate-200 text-center text-slate-600 shadow-xl space-y-3">
+            <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+            <p className="text-sm font-bold text-slate-900">Verifying Depot Controller Session...</p>
+            <p className="text-xs text-slate-500">Connecting to MSRTC Transit Situation Room</p>
           </div>
         ) : (
           /* Authenticated High-Tech Depot Console */
@@ -408,29 +408,29 @@ export default function DepotDashboardPage() {
 
             {/* 5-KPI Top Executive Command Ribbon */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-              <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-md">
-                <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">
+              <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
+                <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider block">
                   Active Fleet Buses
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl sm:text-3xl font-black text-white">{totalBuses}</span>
-                  <span className="text-xs text-emerald-400 font-bold">100% Online</span>
+                  <span className="text-2xl sm:text-3xl font-black text-slate-900">{totalBuses}</span>
+                  <span className="text-xs text-emerald-600 font-bold">100% Online</span>
                 </div>
               </div>
 
-              <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-md">
-                <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">
+              <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
+                <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider block">
                   Average Occupancy
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl sm:text-3xl font-black text-white">{avgOccupancy}%</span>
+                  <span className="text-2xl sm:text-3xl font-black text-slate-900">{avgOccupancy}%</span>
                   <span
                     className={`text-xs font-bold ${
                       avgOccupancy > 80
-                        ? "text-red-400"
+                        ? "text-red-600"
                         : avgOccupancy > 50
-                        ? "text-amber-400"
-                        : "text-emerald-400"
+                        ? "text-amber-600"
+                        : "text-emerald-600"
                     }`}
                   >
                     {avgOccupancy > 80 ? "Critical" : avgOccupancy > 50 ? "Moderate" : "Nominal"}
@@ -438,39 +438,39 @@ export default function DepotDashboardPage() {
                 </div>
               </div>
 
-              <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-md">
-                <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">
+              <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
+                <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider block">
                   Overcrowded Buses
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span
                     className={`text-2xl sm:text-3xl font-black ${
-                      overloadedBuses.length > 0 ? "text-red-400" : "text-white"
+                      overloadedBuses.length > 0 ? "text-red-600" : "text-slate-900"
                     }`}
                   >
                     {overloadedBuses.length}
                   </span>
-                  <span className="text-xs text-slate-500 font-mono">&gt;80% Cap</span>
+                  <span className="text-xs text-slate-400 font-mono">&gt;80% Cap</span>
                 </div>
               </div>
 
-              <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-md">
-                <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">
+              <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
+                <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider block">
                   Fuel Savings (Est.)
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl sm:text-3xl font-black text-emerald-400">18.4%</span>
-                  <span className="text-xs text-slate-400">Target</span>
+                  <span className="text-2xl sm:text-3xl font-black text-emerald-600">18.4%</span>
+                  <span className="text-xs text-slate-500">Target</span>
                 </div>
               </div>
 
-              <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-md col-span-2 sm:col-span-1">
-                <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">
+              <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm col-span-2 sm:col-span-1">
+                <span className="text-[11px] text-slate-500 uppercase font-bold tracking-wider block">
                   On-Time Reliability
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl sm:text-3xl font-black text-blue-400">98.8%</span>
-                  <span className="text-xs text-slate-400">Corridor</span>
+                  <span className="text-2xl sm:text-3xl font-black text-blue-600">98.8%</span>
+                  <span className="text-xs text-slate-500">Corridor</span>
                 </div>
               </div>
             </div>
@@ -479,11 +479,11 @@ export default function DepotDashboardPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               
               {/* Fleet Table (7 cols) */}
-              <div className="lg:col-span-7 bg-slate-900 rounded-3xl border border-slate-800 p-5 shadow-2xl flex flex-col space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+              <div className="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-200 p-5 shadow-sm flex flex-col space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <Bus className="w-5 h-5 text-red-500" />
-                    <h3 className="text-base font-bold text-white">
+                    <h3 className="text-base font-bold text-slate-900">
                       Live Vehicle Density &amp; Fleet Status
                     </h3>
                   </div>
@@ -497,14 +497,14 @@ export default function DepotDashboardPage() {
                         placeholder="Search bus..."
                         value={searchFilter}
                         onChange={(e) => setSearchFilter(e.target.value)}
-                        className="bg-slate-950 border border-slate-800 text-xs py-1.5 pl-8 pr-2.5 rounded-xl text-white focus:outline-none focus:ring-1 focus:ring-red-500 w-32"
+                        className="bg-slate-50 border border-slate-300 text-xs py-1.5 pl-8 pr-2.5 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-red-500 w-32"
                       />
                     </div>
 
                     <select
                       value={statusFilter}
                       onChange={(e: any) => setStatusFilter(e.target.value)}
-                      className="bg-slate-950 border border-slate-800 text-xs py-1.5 px-2.5 rounded-xl text-slate-300 focus:outline-none"
+                      className="bg-slate-50 border border-slate-300 text-xs py-1.5 px-2.5 rounded-xl text-slate-700 focus:outline-none"
                     >
                       <option value="ALL">All Status</option>
                       <option value="OVERLOADED">Overloaded (&gt;80%)</option>
@@ -515,8 +515,8 @@ export default function DepotDashboardPage() {
 
                 {/* Bus Telemetry Table */}
                 <div className="overflow-x-auto flex-1">
-                  <table className="w-full text-left text-xs text-slate-300">
-                    <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider text-[10px]">
+                  <table className="w-full text-left text-xs text-slate-700">
+                    <thead className="bg-slate-100 text-slate-600 uppercase tracking-wider text-[10px]">
                       <tr>
                         <th className="py-3 px-3 rounded-l-xl">Vehicle</th>
                         <th className="py-3 px-3">Route</th>
@@ -526,7 +526,7 @@ export default function DepotDashboardPage() {
                         <th className="py-3 px-3 rounded-r-xl">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 font-medium">
+                    <tbody className="divide-y divide-slate-100 font-medium">
                       {filteredBuses.map((bus) => {
                         const isOverloaded = bus.occupancy_pct > 80;
                         const occ = Math.round(bus.occupancy_pct);
@@ -534,25 +534,25 @@ export default function DepotDashboardPage() {
                         return (
                           <tr
                             key={bus.bus_id}
-                            className={`hover:bg-slate-950/60 transition ${
-                              isOverloaded ? "bg-red-950/30" : ""
+                            className={`hover:bg-slate-50 transition ${
+                              isOverloaded ? "bg-red-50/50" : ""
                             }`}
                           >
-                            <td className="py-3.5 px-3 font-bold text-white">
+                            <td className="py-3.5 px-3 font-bold text-slate-900">
                               <div className="flex items-center gap-2">
                                 <span
                                   className={`w-2.5 h-2.5 rounded-full ${
                                     bus.crowd_level === "GREEN"
-                                      ? "bg-emerald-400"
+                                      ? "bg-emerald-500"
                                       : bus.crowd_level === "YELLOW"
-                                      ? "bg-amber-400"
-                                      : "bg-red-400 animate-ping"
+                                      ? "bg-amber-500"
+                                      : "bg-red-500 animate-ping"
                                   }`}
                                 />
                                 <span>{bus.bus_id}</span>
                               </div>
                             </td>
-                            <td className="py-3.5 px-3 text-slate-400">
+                            <td className="py-3.5 px-3 text-slate-500">
                               {bus.route_short_name}
                             </td>
                             <td className="py-3.5 px-3 min-w-[130px]">
@@ -560,16 +560,16 @@ export default function DepotDashboardPage() {
                                 <div className="flex items-center justify-between text-[10px]">
                                   <span
                                     className={`font-bold ${
-                                      isOverloaded ? "text-red-400" : "text-slate-300"
+                                      isOverloaded ? "text-red-600" : "text-slate-700"
                                     }`}
                                   >
                                     {occ}%
                                   </span>
-                                  <span className="text-slate-500 font-mono">
+                                  <span className="text-slate-400 font-mono">
                                     {bus.boarded}/{bus.capacity}
                                   </span>
                                 </div>
-                                <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                                   <div
                                     className={`h-full rounded-full ${
                                       bus.crowd_level === "GREEN"
@@ -583,17 +583,17 @@ export default function DepotDashboardPage() {
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3.5 px-3 text-white font-semibold">
+                            <td className="py-3.5 px-3 text-slate-900 font-semibold">
                               {bus.next_stop}
                             </td>
                             <td className="py-3.5 px-3">
                               {bus.trip_active ? (
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
                                   ACTIVE
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950 text-slate-400 border border-slate-800">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                                   AT STAND
                                 </span>
                               )}
@@ -602,12 +602,12 @@ export default function DepotDashboardPage() {
                               {isOverloaded ? (
                                 <button
                                   onClick={() => handleDispatchFeeder(bus.route_name)}
-                                  className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg text-[10px] uppercase shadow-sm transition"
+                                  className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-[10px] uppercase shadow-sm transition"
                                 >
                                   Dispatch
                                 </button>
                               ) : (
-                                <span className="px-2 py-0.5 bg-slate-800 text-slate-400 rounded-full text-[10px] font-mono">
+                                <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-[10px] font-mono">
                                   Normal
                                 </span>
                               )}
@@ -621,18 +621,18 @@ export default function DepotDashboardPage() {
               </div>
 
               {/* Situation GIS Map (5 cols) */}
-              <div className="lg:col-span-5 bg-slate-900 rounded-3xl border border-slate-800 p-5 shadow-2xl flex flex-col space-y-3 min-h-[420px]">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+              <div className="lg:col-span-5 bg-white rounded-3xl border-2 border-slate-200 p-5 shadow-sm flex flex-col space-y-3 min-h-[420px]">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-blue-400" />
-                    <h3 className="text-sm font-bold text-white">
+                    <MapPin className="w-4 h-4 text-blue-600" />
+                    <h3 className="text-sm font-bold text-slate-900">
                       Sangamner Tactical Corridor GIS
                     </h3>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-500">6 Stops Connected</span>
+                  <span className="text-[10px] font-mono text-slate-400">6 Stops Connected</span>
                 </div>
 
-                <div className="flex-1 w-full rounded-2xl overflow-hidden border border-slate-800 relative">
+                <div className="flex-1 w-full rounded-2xl overflow-hidden border border-slate-200 relative">
                   <TransitMap
                     stops={stops}
                     buses={buses}

@@ -30,9 +30,9 @@ import { subscribeTransitState } from "../../lib/firebaseTransit";
 const TransitMap = dynamic(() => import("../../components/TransitMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full min-h-[360px] bg-slate-900 rounded-2xl flex flex-col items-center justify-center text-slate-400 p-6 border border-slate-800">
+    <div className="w-full h-full min-h-[360px] bg-white rounded-2xl flex flex-col items-center justify-center text-slate-500 p-6 border border-slate-200">
       <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin mb-3" />
-      <span className="text-sm font-bold text-slate-200">
+      <span className="text-sm font-bold text-slate-800">
         Loading Map / नकाशा लोड होत आहे...
       </span>
     </div>
@@ -166,30 +166,30 @@ export default function CommuterLivePage() {
       : [...stops].sort((a, b) => b.sequence - a.sequence);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       <TopNav />
 
       {/* Clean Route Selector Bar */}
-      <div className="bg-[#0F172A] border-b border-slate-800 px-4 py-3 sticky top-[48px] z-30 shadow-md">
+      <div className="bg-white border-b border-slate-200 px-4 py-3 sticky top-[48px] z-30 shadow-sm">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center space-x-3">
             <Link
               href="/"
-              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 transition border border-slate-800 shrink-0"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition border border-slate-200 shrink-0"
               title={isMr ? "मुख्यपृष्ठ (Home)" : "Back to Home"}
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
-                <h1 className="text-base sm:text-lg font-black text-white">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
+                <h1 className="text-base sm:text-lg font-black text-slate-900">
                   {isMr
                     ? "संगमनेर ⇄ अमृतवाहिनी कॉलेज (रूट १)"
                     : "Sangamner ST Stand ⇄ Amrutvahini College (Route 1)"}
                 </h1>
               </div>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-500">
                 {isMr
                   ? "लालपरी एसटी महामंडळ • संगमनेर एसटी आगार • ६ थांबे"
                   : "LalPari MSRTC • Sangamner ST Depot • 6 Stops Corridor"}
@@ -198,14 +198,14 @@ export default function CommuterLivePage() {
           </div>
 
           {/* Simple Direction Switcher */}
-          <div className="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
             <button
               type="button"
               onClick={() => setDirection("UP")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                 direction === "UP"
                   ? "bg-[#E11D2A] text-white shadow-sm"
-                  : "text-slate-400 hover:text-white"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               {isMr ? "➡️ कॉलेजकडे" : "➡️ Towards College"}
@@ -216,7 +216,7 @@ export default function CommuterLivePage() {
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                 direction === "DOWN"
                   ? "bg-[#E11D2A] text-white shadow-sm"
-                  : "text-slate-400 hover:text-white"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               {isMr ? "⬅️ स्टँडकडे" : "⬅️ Towards ST Stand"}
@@ -259,23 +259,23 @@ export default function CommuterLivePage() {
 
         {/* Driver Trip Sync Status Banner */}
         {isTripActive ? (
-          <div className="bg-emerald-950/80 border-2 border-emerald-500/60 p-3 px-4 rounded-2xl flex items-center justify-between text-xs text-emerald-200 shadow-xl shadow-emerald-950/50 animate-pulse">
+          <div className="bg-emerald-50 border-2 border-emerald-500/80 p-3 px-4 rounded-2xl flex items-center justify-between text-xs text-emerald-950 shadow-sm animate-pulse">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
               <span className="font-bold">
                 {isMr
                   ? "चालकाने फेरी सुरू केली आहे — बस थेट नकाशावर ट्रॅक होत आहे!"
                   : "Driver has started the trip — Live bus tracking in progress!"}
               </span>
             </div>
-            <span className="text-[10px] font-mono font-bold bg-emerald-900 px-2.5 py-0.5 rounded-full border border-emerald-600 text-emerald-300">
+            <span className="text-[10px] font-mono font-bold bg-emerald-600 px-2.5 py-0.5 rounded-full text-white">
               {isMr ? "थेट फेरी" : "LIVE TRIP"}
             </span>
           </div>
         ) : (
-          <div className="bg-slate-900/90 border border-slate-800 p-3 px-4 rounded-2xl flex items-center justify-between text-xs text-slate-300 shadow-md">
+          <div className="bg-white border border-slate-200 p-3 px-4 rounded-2xl flex items-center justify-between text-xs text-slate-700 shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-slate-500" />
+              <span className="w-2 h-2 rounded-full bg-slate-400" />
               <span>
                 {isMr
                   ? "बस संगमनेर स्टँडवर सज्ज आहे. चालक फेरी सुरू करताच थेट हालचाल दिसेल."
@@ -284,7 +284,7 @@ export default function CommuterLivePage() {
             </div>
             <Link
               href="/driver"
-              className="text-[11px] font-bold text-red-400 hover:text-red-300 underline shrink-0 ml-2"
+              className="text-[11px] font-bold text-red-600 hover:text-red-700 underline shrink-0 ml-2"
             >
               {isMr ? "चालक मोड" : "Driver Mode"}
             </Link>
@@ -292,11 +292,11 @@ export default function CommuterLivePage() {
         )}
 
         {/* 1. MAIN LIVE BUS STATUS CARD */}
-        <div className="bg-slate-900 rounded-3xl p-4 sm:p-6 border-2 border-slate-800 shadow-2xl space-y-4">
+        <div className="bg-white rounded-3xl p-4 sm:p-6 border-2 border-slate-200 shadow-xl space-y-4">
           {/* Top row: Select Your Stop + GPS Auto-detect */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
             <div className="flex-1">
-              <label htmlFor="commuter-stop-select" className="text-xs font-bold text-slate-400 uppercase tracking-wide block mb-1.5">
+              <label htmlFor="commuter-stop-select" className="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-1.5">
                 {isMr ? "तुम्ही कोणत्या थांब्यावर उभे आहात?" : "Which bus stop are you waiting at?"}
               </label>
               <div className="relative">
@@ -304,10 +304,10 @@ export default function CommuterLivePage() {
                   id="commuter-stop-select"
                   value={selectedStopId}
                   onChange={(e) => setSelectedStopId(e.target.value)}
-                  className="w-full bg-slate-950 text-white border-2 border-slate-700 hover:border-slate-500 rounded-2xl py-3 px-4 text-sm sm:text-base font-black focus:ring-2 focus:ring-[#E11D2A] focus:outline-none cursor-pointer"
+                  className="w-full bg-slate-50 text-slate-900 border-2 border-slate-300 hover:border-slate-400 rounded-2xl py-3 px-4 text-sm sm:text-base font-black focus:ring-2 focus:ring-[#E11D2A] focus:outline-none cursor-pointer"
                 >
                   {orderedStops.map((stop) => (
-                    <option key={stop.id} value={stop.id} className="bg-slate-900 text-white py-1">
+                    <option key={stop.id} value={stop.id} className="bg-white text-slate-900 py-1">
                       {stop.sequence}. {formatStopName(stop.id) || stop.name}
                     </option>
                   ))}
@@ -321,7 +321,7 @@ export default function CommuterLivePage() {
                 type="button"
                 onClick={handleFindNearestStop}
                 disabled={detectingGps}
-                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs sm:text-sm px-4 py-3 rounded-2xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/50 border border-emerald-400/40"
+                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs sm:text-sm px-4 py-3 rounded-2xl transition flex items-center justify-center gap-2 shadow-md shadow-emerald-700/20 border border-emerald-500"
               >
                 <Locate className={`w-4 h-4 ${detectingGps ? "animate-spin text-white" : ""}`} />
                 <span>
@@ -334,28 +334,28 @@ export default function CommuterLivePage() {
           </div>
 
           {/* Main Arrival Countdown & Bus Visual */}
-          <div className="bg-gradient-to-br from-slate-950 to-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="bg-gradient-to-br from-slate-50 to-white p-4 sm:p-5 rounded-2xl border-2 border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* Bus Info */}
             <div className="flex items-center space-x-3.5">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-rose-700 text-white flex items-center justify-center shadow-xl border-2 border-red-400/40 shrink-0">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-rose-700 text-white flex items-center justify-center shadow-lg border-2 border-red-400/40 shrink-0">
                 <Bus className="w-8 h-8" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-black text-white">{activeBus.bus_id}</span>
-                  <span className="text-xs bg-red-600/30 text-red-300 font-bold px-2 py-0.5 rounded-full border border-red-500/40">
+                  <span className="text-xl font-black text-slate-900">{activeBus.bus_id}</span>
+                  <span className="text-xs bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full border border-red-200">
                     {isMr ? "लालपरी" : "Lal Pari"}
                   </span>
                 </div>
-                <span className="text-xs text-slate-400 block mt-0.5">
+                <span className="text-xs text-slate-500 block mt-0.5">
                   {isMr ? "पुढील थांबा: " : "Next Stop: "}
-                  <strong className="text-slate-200">
+                  <strong className="text-slate-800">
                     {formatStopName(activeBus.next_stop_id) || formatStopName(activeBus.next_stop)}
                   </strong>
                 </span>
-                <span className="text-xs text-slate-400 block">
+                <span className="text-xs text-slate-500 block">
                   {isMr ? "स्थिती: " : "Status: "}
-                  <strong className={isTripActive ? "text-emerald-400" : "text-slate-300"}>
+                  <strong className={isTripActive ? "text-emerald-700" : "text-slate-700"}>
                     {isTripActive
                       ? isMr ? "फेरी सुरू आहे (थेट GPS)" : "Trip Active (Live GPS)"
                       : isMr ? "स्थानकावर थांबलेली (सज्ज)" : "Stationary at Stand"}
@@ -365,18 +365,18 @@ export default function CommuterLivePage() {
             </div>
 
             {/* Arrival Time Big Display */}
-            <div className="flex items-center justify-between md:justify-end gap-5 pt-2 md:pt-0 border-t md:border-t-0 border-slate-800">
+            <div className="flex items-center justify-between md:justify-end gap-5 pt-2 md:pt-0 border-t md:border-t-0 border-slate-200">
               <div className="text-left md:text-right">
-                <span className="text-xs font-bold text-slate-400 block">
+                <span className="text-xs font-bold text-slate-600 block">
                   {isMr
                     ? `${formatStopName(selectedStop.id) || selectedStop.name} येथे आगमन:`
                     : `Arriving at ${formatStopName(selectedStop.id) || selectedStop.name}:`}
                 </span>
                 <div className="flex items-baseline md:justify-end gap-1.5 mt-0.5">
-                  <span className="text-3xl sm:text-4xl font-black text-emerald-400 font-mono tracking-tight">
+                  <span className="text-3xl sm:text-4xl font-black text-emerald-600 font-mono tracking-tight">
                     {etaMinutes <= 0.5 ? (isMr ? "आताच!" : "Now!") : `${etaMinutes.toFixed(1)}`}
                   </span>
-                  <span className="text-sm font-bold text-emerald-400">
+                  <span className="text-sm font-bold text-emerald-600">
                     {etaMinutes <= 0.5 ? "" : isMr ? "मिनिटात" : "mins"}
                   </span>
                 </div>
@@ -389,7 +389,7 @@ export default function CommuterLivePage() {
                 className={`p-3.5 rounded-2xl text-xs font-bold transition flex flex-col items-center justify-center gap-1 shrink-0 ${
                   isSpeaking
                     ? "bg-amber-500 text-slate-950 animate-pulse shadow-lg"
-                    : "bg-red-600 hover:bg-red-500 text-white active:scale-95 shadow-lg shadow-red-950/60"
+                    : "bg-red-600 hover:bg-red-500 text-white active:scale-95 shadow-md shadow-red-700/30"
                 }`}
                 title={isMr ? "ध्वनी सूचना ऐका" : "Listen to audio arrival announcement"}
               >
@@ -404,29 +404,29 @@ export default function CommuterLivePage() {
           {/* 3 Quick Facts: Crowd Status, Ticket Fare, Distance */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {/* Crowd Level */}
-            <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 flex items-center space-x-3">
+            <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 flex items-center space-x-3">
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                   crowdLevel === "GREEN"
-                    ? "bg-emerald-500/20 text-emerald-400"
+                    ? "bg-emerald-100 text-emerald-700"
                     : crowdLevel === "YELLOW"
-                    ? "bg-amber-500/20 text-amber-400"
-                    : "bg-red-500/20 text-red-400"
+                    ? "bg-amber-100 text-amber-700"
+                    : "bg-red-100 text-red-700"
                 }`}
               >
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                <span className="text-[10px] text-slate-500 font-bold uppercase block">
                   {isMr ? "गाडीत गर्दी" : "Crowd Level"}
                 </span>
                 <span
                   className={`text-xs font-black ${
                     crowdLevel === "GREEN"
-                      ? "text-emerald-400"
+                      ? "text-emerald-700"
                       : crowdLevel === "YELLOW"
-                      ? "text-amber-400"
-                      : "text-red-400"
+                      ? "text-amber-700"
+                      : "text-red-700"
                   }`}
                 >
                   {isMr
@@ -441,46 +441,46 @@ export default function CommuterLivePage() {
                     ? "Moderately Packed"
                     : "Fully Packed"}
                 </span>
-                <span className="text-[10px] text-slate-500 block">
+                <span className="text-[10px] text-slate-400 block">
                   {isMr ? "चालकाद्वारे अद्यतनित" : "Updated by Driver"}
                 </span>
               </div>
             </div>
 
             {/* Ticket Fare */}
-            <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+            <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 flex items-center space-x-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
                 <Ticket className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                <span className="text-[10px] text-slate-500 font-bold uppercase block">
                   {isMr ? "अंदाजे भाडे" : "Ticket Fare"}
                 </span>
-                <span className="text-sm font-black text-white">
+                <span className="text-sm font-black text-slate-900">
                   {isMr ? "₹१० (विद्यार्थी पास ग्राह्य)" : "₹10 (Student Pass Valid)"}
                 </span>
-                <span className="text-[10px] text-slate-500 block">
+                <span className="text-[10px] text-slate-400 block">
                   {isMr ? "कॅश किंवा UPI ने द्या" : "Pay via Cash or UPI"}
                 </span>
               </div>
             </div>
 
             {/* Route Status */}
-            <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+            <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 flex items-center space-x-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
                 <Compass className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                <span className="text-[10px] text-slate-500 font-bold uppercase block">
                   {isMr ? "थेट स्थिती" : "Status"}
                 </span>
-                <span className="text-xs font-black text-emerald-400 flex items-center gap-1.5">
-                  {isTripActive && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />}
+                <span className="text-xs font-black text-emerald-700 flex items-center gap-1.5">
+                  {isTripActive && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />}
                   {isTripActive
                     ? isMr ? "मार्ग सुरू आहे (LIVE)" : "Trip In Progress (LIVE)"
                     : isMr ? "स्टँडवर उपलब्ध" : "At ST Stand"}
                 </span>
-                <span className="text-[10px] text-slate-500 block">
+                <span className="text-[10px] text-slate-400 block">
                   {isMr ? "संगमनेर आगार नियंत्रण" : "Sangamner ST Depot"}
                 </span>
               </div>
@@ -489,8 +489,8 @@ export default function CommuterLivePage() {
         </div>
 
         {/* 2. VIEW SWITCHER: MAP vs STOPS LIST */}
-        <div className="flex items-center justify-between bg-slate-900 p-2 rounded-2xl border border-slate-800">
-          <span className="text-xs font-bold text-slate-300 ml-2">
+        <div className="flex items-center justify-between bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+          <span className="text-xs font-bold text-slate-700 ml-2">
             {isMr ? "बस कोठे पोहोचली आहे?" : "Where is the bus right now?"}
           </span>
 
@@ -500,8 +500,8 @@ export default function CommuterLivePage() {
               onClick={() => setViewMode("MAP")}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                 viewMode === "MAP"
-                  ? "bg-[#E11D2A] text-white shadow-md"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-[#E11D2A] text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
@@ -512,8 +512,8 @@ export default function CommuterLivePage() {
               onClick={() => setViewMode("TIMELINE")}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                 viewMode === "TIMELINE"
-                  ? "bg-[#E11D2A] text-white shadow-md"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-[#E11D2A] text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
@@ -524,8 +524,8 @@ export default function CommuterLivePage() {
 
         {/* VIEW 1: MAP VIEW */}
         {viewMode === "MAP" && (
-          <div className="bg-slate-900 rounded-3xl p-3 border border-slate-800 shadow-xl overflow-hidden min-h-[420px] sm:min-h-[500px] flex flex-col">
-            <div className="flex-1 w-full rounded-2xl overflow-hidden border border-slate-800 min-h-[380px] relative">
+          <div className="bg-white rounded-3xl p-3 border-2 border-slate-200 shadow-xl overflow-hidden min-h-[420px] sm:min-h-[500px] flex flex-col">
+            <div className="flex-1 w-full rounded-2xl overflow-hidden border border-slate-200 min-h-[380px] relative">
               <TransitMap
                 stops={stops}
                 buses={buses}
@@ -535,7 +535,7 @@ export default function CommuterLivePage() {
                 zoomLevel={13}
               />
             </div>
-            <div className="mt-2 text-center text-xs text-slate-400">
+            <div className="mt-2 text-center text-xs text-slate-500">
               {isMr
                 ? "लालपरी बसचा आयकॉन थेट चालताना दिसेल. थांब्यावर क्लिक करून वेळ पाहू शकता."
                 : "The red LalPari bus icon moves in real time. Click any stop pin to view arrival time."}
@@ -545,8 +545,8 @@ export default function CommuterLivePage() {
 
         {/* VIEW 2: STOPS LIST */}
         {viewMode === "TIMELINE" && (
-          <div className="bg-slate-900 rounded-3xl p-4 sm:p-6 border border-slate-800 shadow-xl space-y-3">
-            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+          <div className="bg-white rounded-3xl p-4 sm:p-6 border-2 border-slate-200 shadow-xl space-y-3">
+            <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
               {isMr
                 ? "संगमनेर ते अमृतवाहिनी कॉलेज — सर्व ६ थांबे"
                 : "Sangamner ST Stand to Amrutvahini College — 6 Corridor Stops"}
@@ -565,8 +565,8 @@ export default function CommuterLivePage() {
                     onClick={() => setSelectedStopId(stop.id)}
                     className={`w-full p-3.5 rounded-2xl border text-left transition flex items-center justify-between ${
                       isSelected
-                        ? "bg-red-600/20 border-red-500 text-white shadow-lg shadow-red-950/50"
-                        : "bg-slate-950 hover:bg-slate-800 border-slate-800/80 text-slate-300"
+                        ? "bg-red-50 border-2 border-red-500 text-red-950 shadow-md"
+                        : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800"
                     }`}
                   >
                     <div className="flex items-center space-x-3">
@@ -575,17 +575,17 @@ export default function CommuterLivePage() {
                           isSelected
                             ? "bg-red-600 text-white"
                             : isBusApproachingThis
-                            ? "bg-emerald-500 text-white animate-bounce"
-                            : "bg-slate-800 text-slate-400"
+                            ? "bg-emerald-600 text-white animate-bounce"
+                            : "bg-slate-200 text-slate-700"
                         }`}
                       >
                         {idx + 1}
                       </div>
                       <div>
-                        <span className="text-sm font-bold block">
+                        <span className="text-sm font-bold block text-slate-900">
                           {formatStopName(stop.id) || stop.name}
                         </span>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-slate-500">
                           {isMr ? stop.name : `Stop #${idx + 1}`}
                         </span>
                       </div>
@@ -593,16 +593,16 @@ export default function CommuterLivePage() {
 
                     <div className="text-right">
                       {isBusApproachingThis ? (
-                        <span className="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1">
+                        <span className="text-xs bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1">
                           <Bus className="w-3.5 h-3.5" />
                           {isMr ? "गाडी येथे येत आहे" : "Approaching Stop"}
                         </span>
                       ) : stopEta !== undefined && stopEta > 0 ? (
-                        <span className="text-xs font-bold font-mono text-blue-400">
+                        <span className="text-xs font-bold font-mono text-blue-700">
                           ~{stopEta.toFixed(1)} {isMr ? "मिनिटात" : "mins"}
                         </span>
                       ) : (
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-slate-400">
                           {isMr ? "थांबा सुटला" : "Passed"}
                         </span>
                       )}

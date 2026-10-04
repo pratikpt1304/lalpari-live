@@ -466,13 +466,13 @@ export default function DriverPage() {
 
   if (loadingSession) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
         <TopNav />
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="bg-slate-900 border border-slate-800 p-8 rounded-3xl text-center max-w-sm w-full shadow-2xl">
+          <div className="bg-white border-2 border-slate-200 p-8 rounded-3xl text-center max-w-sm w-full shadow-xl">
             <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-sm font-bold text-white">Verifying Driver Session...</p>
-            <p className="text-xs text-slate-400 mt-1">Connecting to authenticated cockpit</p>
+            <p className="text-sm font-bold text-slate-900">Verifying Driver Session...</p>
+            <p className="text-xs text-slate-500 mt-1">Connecting to authenticated cockpit</p>
           </div>
         </div>
       </div>
@@ -480,29 +480,29 @@ export default function DriverPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       <TopNav />
 
       {/* Main Cockpit Layout */}
       <div className="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-6 flex flex-col justify-center">
         <div className="space-y-4">
           {/* Top Bar: Vehicle Profile + Real-World Hardware Status */}
-          <div className="bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-xl flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border-2 border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center space-x-3.5">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-600 to-rose-700 text-white flex items-center justify-center shadow-lg border border-red-400/30 shrink-0">
                 <Bus className="w-6 h-6" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                  <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                     {busId}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] bg-red-600/20 text-red-300 border border-red-500/40 px-2 py-0.5 rounded-full font-bold">
-                    <Lock className="w-3 h-3 text-red-400" />
+                  <span className="inline-flex items-center gap-1 text-[11px] bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 rounded-full font-bold">
+                    <Lock className="w-3 h-3 text-red-600" />
                     Assigned Vehicle
                   </span>
                 </div>
-                <span className="text-xs text-slate-400 block mt-0.5">
+                <span className="text-xs text-slate-500 block mt-0.5">
                   Sangamner ST Stand ➔ Amrutvahini College (6 Stops Corridor)
                 </span>
               </div>
@@ -514,19 +514,19 @@ export default function DriverPage() {
               <div
                 className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border transition ${
                   wakeLockActive
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm shadow-amber-900/40"
-                    : "bg-slate-950 text-slate-500 border-slate-800"
+                    ? "bg-amber-100 text-amber-800 border-amber-300 shadow-sm"
+                    : "bg-slate-100 text-slate-600 border-slate-200"
                 }`}
                 title="Prevents phone screen from turning off while driving"
               >
-                <SunMedium className={`w-3.5 h-3.5 ${wakeLockActive ? "text-amber-400 animate-spin-slow" : ""}`} />
+                <SunMedium className={`w-3.5 h-3.5 ${wakeLockActive ? "text-amber-600 animate-spin-slow" : ""}`} />
                 <span>{wakeLockActive ? "SCREEN AWAKE" : "SCREEN AUTO"}</span>
               </div>
 
               {/* Battery Indicator */}
               {batteryLevel !== null && (
-                <div className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-300 border border-slate-800 flex items-center gap-1.5">
-                  <Battery className="w-3.5 h-3.5 text-emerald-400" />
+                <div className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1.5">
+                  <Battery className="w-3.5 h-3.5 text-emerald-600" />
                   <span>{batteryLevel}%</span>
                 </div>
               )}
@@ -535,18 +535,18 @@ export default function DriverPage() {
               <div
                 className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border ${
                   isOnline
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                    : "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                    ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                    : "bg-rose-100 text-rose-800 border-rose-300"
                 }`}
               >
                 {isOnline ? (
                   <>
-                    <Wifi className="w-3.5 h-3.5 text-emerald-400" />
+                    <Wifi className="w-3.5 h-3.5 text-emerald-600" />
                     <span>4G ONLINE</span>
                   </>
                 ) : (
                   <>
-                    <WifiOff className="w-3.5 h-3.5 text-rose-400" />
+                    <WifiOff className="w-3.5 h-3.5 text-rose-600" />
                     <span>OFFLINE ({offlineBufferCount} BUFFERED)</span>
                   </>
                 )}
@@ -556,11 +556,11 @@ export default function DriverPage() {
               <button
                 type="button"
                 onClick={() => setSoundEffects(!soundEffects)}
-                className="p-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-white"
+                className="p-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900"
                 title="Toggle sound effects"
               >
                 {soundEffects ? (
-                  <Volume2 className="w-4 h-4 text-emerald-400" />
+                  <Volume2 className="w-4 h-4 text-emerald-600" />
                 ) : (
                   <VolumeX className="w-4 h-4" />
                 )}
@@ -631,96 +631,96 @@ export default function DriverPage() {
           {/* In-Cab Driver Trip & GPS Status */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             {/* Real Trip Status Card (4 cols) */}
-            <div className="md:col-span-4 bg-slate-900 rounded-3xl p-5 border border-slate-800 flex flex-col justify-between shadow-xl">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <div className="md:col-span-4 bg-white rounded-3xl p-5 border-2 border-slate-200 flex flex-col justify-between shadow-sm">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
                 <Bus className="w-4 h-4 text-red-500" />
                 <span>फेरी स्थिती (Trip Status)</span>
               </div>
 
               <div className="my-3">
-                <span className={`text-xl font-black block ${tripActive ? "text-emerald-400" : "text-slate-300"}`}>
+                <span className={`text-xl font-black block ${tripActive ? "text-emerald-700" : "text-slate-800"}`}>
                   {tripActive ? "सफर सुरू आहे (LIVE)" : "सफर थांबलेली (IDLE)"}
                 </span>
-                <span className="text-xs text-slate-400 mt-1 block">
+                <span className="text-xs text-slate-500 mt-1 block">
                   {tripActive
                     ? "प्रवाशांना नकाशावर थेट स्थान दिसत आहे"
                     : "सुरू करण्यासाठी वर दिलेले हिरवे बटण दाबा"}
                 </span>
               </div>
 
-              <div className="w-full bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-xs flex items-center justify-between">
-                <span className="text-slate-400">मार्ग:</span>
-                <span className="font-bold text-red-400">रूट १ (६ थांबे)</span>
+              <div className="w-full bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs flex items-center justify-between">
+                <span className="text-slate-500">मार्ग:</span>
+                <span className="font-bold text-red-600">रूट १ (६ थांबे)</span>
               </div>
             </div>
 
             {/* Real-time Telemetry Metrics (8 cols) */}
-            <div className="md:col-span-8 bg-slate-900 rounded-3xl p-5 border border-slate-800 shadow-xl space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
+            <div className="md:col-span-8 bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
                   <Activity className="w-4 h-4 text-[#E11D2A]" />
                   <span>Authenticated Telemetry Stream</span>
                 </div>
                 <div className="flex items-center gap-2">
                   {gpsAccuracy !== null && (
-                    <span className="text-[11px] font-mono text-cyan-300 bg-slate-950 px-2 py-0.5 rounded-full border border-slate-800 flex items-center gap-1">
-                      <Crosshair className="w-3 h-3 text-cyan-400" />
+                    <span className="text-[11px] font-mono text-cyan-800 bg-cyan-50 px-2 py-0.5 rounded-full border border-cyan-200 flex items-center gap-1">
+                      <Crosshair className="w-3 h-3 text-cyan-600" />
                       &plusmn;{gpsAccuracy}m
                     </span>
                   )}
-                  <span className="text-[11px] font-mono text-emerald-400 bg-slate-950 px-2.5 py-0.5 rounded-full border border-slate-800">
+                  <span className="text-[11px] font-mono text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                     Pings: {pingsSent}
                   </span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">
+                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                  <span className="text-[10px] text-slate-500 uppercase font-bold block mb-1">
                     Latitude
                   </span>
-                  <span className="text-sm font-mono font-bold text-white">
+                  <span className="text-sm font-mono font-bold text-slate-900">
                     {currentCoords.lat.toFixed(6)}
                   </span>
                 </div>
 
-                <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">
+                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                  <span className="text-[10px] text-slate-500 uppercase font-bold block mb-1">
                     Longitude
                   </span>
-                  <span className="text-sm font-mono font-bold text-white">
+                  <span className="text-sm font-mono font-bold text-slate-900">
                     {currentCoords.lng.toFixed(6)}
                   </span>
                 </div>
 
-                <div className="bg-slate-950 p-3 rounded-2xl border border-slate-800 col-span-2 sm:col-span-1">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">
+                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 col-span-2 sm:col-span-1">
+                  <span className="text-[10px] text-slate-500 uppercase font-bold block mb-1">
                     Sensor Mode
                   </span>
-                  <span className="text-sm font-bold text-blue-400 flex items-center gap-1">
+                  <span className="text-sm font-bold text-blue-700 flex items-center gap-1">
                     <Smartphone className="w-3.5 h-3.5" />
                     {gpsSource}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
                 <span>Transmission: <strong>3s Heartbeat</strong></span>
-                <span>Last Fix: <strong className="text-slate-200">{lastPingTime}</strong></span>
+                <span>Last Fix: <strong className="text-slate-800">{lastPingTime}</strong></span>
               </div>
             </div>
           </div>
 
           {/* Real-time Stop Progression Strip (Driver 1-Tap Arrival Confirmation) */}
-          <div className="bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-800 shadow-xl space-y-3">
+          <div className="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-sm space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-red-500" />
-                <span className="text-xs font-bold text-white uppercase tracking-wider">
+                <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   थांबा आगमन नोंदवा (Confirm Arrival at Stop):
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-500">
                 {tripActive ? "थांब्यावर टॅप करून थेट प्रवाशांना कळवा" : "फेरी सुरू करा"}
               </span>
             </div>
@@ -734,17 +734,17 @@ export default function DriverPage() {
                   onClick={() => handleArriveAtStop(stop.id, stop.name)}
                   className={`p-2.5 rounded-xl border text-left transition ${
                     !tripActive
-                      ? "bg-slate-950/50 border-slate-800 text-slate-600 cursor-not-allowed"
-                      : "bg-slate-950 hover:bg-red-600/20 active:scale-95 border-slate-800 hover:border-red-500 text-slate-200"
+                      ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed"
+                      : "bg-slate-50 hover:bg-red-50 active:scale-95 border-slate-200 hover:border-red-400 text-slate-800 shadow-sm"
                   }`}
                 >
-                  <span className="text-[10px] font-mono text-slate-500 block mb-0.5">
+                  <span className="text-[10px] font-mono text-slate-400 block mb-0.5">
                     थांबा ०{idx + 1}
                   </span>
                   <span className="text-xs font-bold block truncate">
                     {stop.name}
                   </span>
-                  <span className="text-[10px] text-emerald-400 font-bold block mt-1">
+                  <span className="text-[10px] text-emerald-600 font-bold block mt-1">
                     {tripActive ? "येथे आलो 📍" : "बंद"}
                   </span>
                 </button>
@@ -755,9 +755,9 @@ export default function DriverPage() {
           {/* Quick Incident Reporting Action Strip & Big SOS Trigger */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             {/* Quick delays (8 cols) */}
-            <div className="sm:col-span-8 bg-slate-900 rounded-2xl p-4 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-400" />
+            <div className="sm:col-span-8 bg-white rounded-2xl p-4 border-2 border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-500" />
                 Quick Corridor Broadcast:
               </span>
 
@@ -769,7 +769,7 @@ export default function DriverPage() {
                       "Traffic Delay (वाहतूक कोंडी) broadcasted to Depot & Commuters."
                     )
                   }
-                  className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold rounded-xl text-amber-300 transition"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-bold rounded-xl text-amber-900 transition"
                 >
                   Heavy Traffic
                 </button>
@@ -780,7 +780,7 @@ export default function DriverPage() {
                       "Full Bus Capacity (गाडी पूर्ण भरली) signaled to Depot."
                     )
                   }
-                  className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold rounded-xl text-red-300 transition"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-bold rounded-xl text-red-900 transition"
                 >
                   Bus Full
                 </button>
