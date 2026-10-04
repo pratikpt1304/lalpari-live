@@ -133,9 +133,9 @@ export default function LandingPage() {
             </span>
           </div>
           <div className="flex items-center gap-3 text-slate-300 font-mono text-[10px]">
-            <span className="text-emerald-400 font-bold flex items-center gap-1">
-              <Wifi className="w-3 h-3 text-emerald-400" />
-              FIREBASE CLOUD MESH LIVE
+            <span className="text-emerald-400 font-bold flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              थेट बस सेवा (LIVE BUS SERVICE)
             </span>
           </div>
         </div>
@@ -337,33 +337,33 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 2. OPERATIONAL CLOUD NETWORK STATS RIBBON */}
+      {/* 2. COMMUTER BENEFITS RIBBON */}
       <section className="bg-white border-b border-slate-200 py-6">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-              <span className="text-2xl font-black text-slate-900 block font-mono">2 Buses</span>
-              <span className="text-[11px] font-bold text-emerald-600 block mt-0.5">Live on Corridor</span>
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">२ बसेस</span>
+              <span className="text-xs font-bold text-emerald-600 block mt-0.5">मार्गावर सुरू (Live)</span>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-              <span className="text-2xl font-black text-slate-900 block font-mono">&lt;50ms</span>
-              <span className="text-[11px] font-bold text-blue-600 block mt-0.5">Firebase RTDB Mesh</span>
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">थेट स्थान</span>
+              <span className="text-xs font-bold text-blue-600 block mt-0.5">लाईव्ह बस नकाशा</span>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-              <span className="text-2xl font-black text-slate-900 block font-mono">&plusmn;4m</span>
-              <span className="text-[11px] font-bold text-indigo-600 block mt-0.5">GPS High Precision</span>
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">गर्दीची माहिती</span>
+              <span className="text-xs font-bold text-indigo-600 block mt-0.5">जागा उपलब्ध आहे का</span>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-              <span className="text-2xl font-black text-slate-900 block font-mono">120m</span>
-              <span className="text-[11px] font-bold text-amber-600 block mt-0.5">Geofence Auto-Arrival</span>
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">अचूक वेळ</span>
+              <span className="text-xs font-bold text-amber-600 block mt-0.5">थांब्यावर आगमन वेळ</span>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center col-span-2 sm:col-span-1">
-              <span className="text-2xl font-black text-slate-900 block font-mono">Zero DL</span>
-              <span className="text-[11px] font-bold text-rose-600 block mt-0.5">Instant Mobile PWA</span>
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center col-span-2 sm:col-span-1">
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">मोफत सेवा</span>
+              <span className="text-xs font-bold text-rose-600 block mt-0.5">कोणताही ॲप नको</span>
             </div>
           </div>
         </div>
