@@ -67,24 +67,28 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-[#E11D2A] selection:text-white">
-      {/* 0. OFFICIAL MSRTC GOVT CIVIC BANNER */}
+      {/* 0. STUDENT PROTOTYPE DISCLAIMER BANNER (JURY DEFENSE READY) */}
       <div className="bg-[#0F172A] text-slate-300 border-b border-slate-800 text-[11px] py-1.5 px-4 font-medium">
         <div className="max-w-6xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-bold text-white tracking-wide">
-              {isMr
-                ? "महाराष्ट्र शासन • महाराष्ट्र राज्य मार्ग परिवहन महामंडळ (MSRTC)"
-                : "Government of Maharashtra • Maharashtra State Road Transport Corporation (MSRTC)"}
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              {isMr ? "विद्यार्थी प्रोटोटाइप" : "STUDENT PROTOTYPE"}
             </span>
-            <span className="text-slate-400 hidden sm:inline">
-              {isMr ? "• संगमनेर आगार" : "• Sangamner Depot"}
+            <span className="text-slate-300">
+              {isMr
+                ? "AI-THON 2.0 (ट्रॅक १७: स्मार्ट शहरे) • संगमनेर कॉरिडोअर • अधिकृत महामंडळ सेवा नाही"
+                : "AI-THON 2.0 (Track 17: Smart Cities) • Sangamner Feeder • Student prototype, not an official MSRTC service"}
             </span>
           </div>
-          <div className="flex items-center gap-3 text-slate-300 font-mono text-[10px]">
-            <span className="text-emerald-400 font-bold flex items-center gap-1.5">
+          <div className="flex items-center gap-2 text-slate-400 font-mono text-[10px]">
+            <span className="text-slate-400">
+              {isMr ? "चाचणी बस:" : "Demo Bus:"}{" "}
+              <strong className="text-emerald-400">MH-17-4521</strong>
+            </span>
+            <span className="text-slate-600">•</span>
+            <span className="text-emerald-400 flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-              {isMr ? "थेट बस सेवा" : "LIVE TRANSIT"}
+              {isMr ? "सिंक सुरू" : "CLOUD SYNC"}
             </span>
           </div>
         </div>
@@ -104,8 +108,8 @@ export default function LandingPage() {
                 <span className="w-2 h-2 rounded-full bg-red-600 animate-ping" />
                 <span>
                   {isMr
-                    ? "एस.टी. महामंडळ संगमनेर आगार • रूट १"
-                    : "MSRTC Sangamner Depot • Route 1"}
+                    ? "संगमनेर आगार रूट १ प्रात्यक्षिक (Route 1 Feeder Prototype)"
+                    : "Sangamner Feeder Prototype • Route 1 (ST Stand ⇄ AVCOE)"}
                 </span>
               </div>
 
@@ -127,8 +131,8 @@ export default function LandingPage() {
               {/* Subtitle */}
               <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-xl">
                 {isMr
-                  ? "बसची वाट पाहत थांब्यावर ताटकळत उभे राहू नका. बस नेमकी कुठे आहे, थांब्यावर किती मिनिटात येईल आणि गाडीत जागा आहे का — सर्व थेट मोबाईलवर पहा."
-                  : "No more waiting blindly at bus stops. Check real-time bus location, arrival ETA at your stop, and seat availability directly on your mobile."}
+                  ? "बसची वाट पाहत थांब्यावर ताटकळत उभे राहू नका. बस नेमकी कुठे आहे, थांब्यावर किती मिनिटात येईल आणि गर्दी पातळी (हिरवा/पिवळा/लाल बॅज) — सर्व थेट मोबाईलवर पहा."
+                  : "No more waiting blindly at bus stops. Check real-time bus location, arrival ETA at your stop, and live crowd level badge (Green/Yellow/Red) directly on your mobile."}
               </p>
 
               {/* Call to Action Buttons */}
@@ -186,7 +190,7 @@ export default function LandingPage() {
 
                   <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping mr-1.5" />
-                    {isTripActive ? (isMr ? "मार्ग सुरू आहे (LIVE)" : "TRIP ACTIVE") : (isMr ? "स्टँडवर उपलब्ध" : "AT STAND")}
+                    {isTripActive ? (isMr ? "मार्ग सुरू आहे (LIVE GPS)" : "TRIP ACTIVE (LIVE GPS)") : (isMr ? "स्थानकावर सज्ज (डेमो)" : "AT STAND (DEMO)")}
                   </span>
                 </div>
 
@@ -255,6 +259,12 @@ export default function LandingPage() {
                   <Navigation className="w-4 h-4" />
                   <span>{isMr ? "नकाशावर थेट बस पहा" : "Open Live Map View"}</span>
                 </Link>
+
+                <div className="text-[10px] text-center text-slate-400 font-medium">
+                  {isMr
+                    ? "विद्यार्थी प्रोटोटाइप प्रात्यक्षिक • चालक कॉकपिट किंवा थेट GPS द्वारे बस नियंत्रित होते."
+                    : "Student Prototype Demo • Telemetry updates via Driver Cockpit or device GPS."}
+                </div>
               </div>
             </div>
           </div>
@@ -399,20 +409,23 @@ export default function LandingPage() {
               <span>LalPari<span className="text-[#E11D2A]">Live</span></span>
               <span className="text-slate-400 font-normal">&bull;</span>
               <span className="text-xs text-slate-600 font-medium">
-                {isMr ? "संगमनेर एसटी विभाग" : "Sangamner ST Division"}
+                {isMr ? "विद्यार्थी इनोव्हेशन प्रकल्प (AI-THON 2.0)" : "Student Innovation Prototype (AI-THON 2.0)"}
               </span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 max-w-xl">
               {isMr
-                ? "महाराष्ट्र राज्य मार्ग परिवहन महामंडळ (MSRTC) • संगमनेर आगार स्मार्ट ट्रान्सिट"
-                : "Maharashtra State Road Transport Corporation (MSRTC) • Sangamner ST Depot"}
+                ? "AI-THON 2.0 (ट्रॅक १७: स्मार्ट शहरे व नागरी मोबिलिटी). संगमनेर एस.टी. स्थानक ⇄ अमृतवाहिनी कॉलेज कॉरिडोअरसाठी विकसित प्रोटोटाइप. ही अधिकृत एसटी महामंडळ सेवा नाही."
+                : "AI-THON 2.0 (Track 17: Smart Cities & Urban Mobility). Designed for Sangamner ST Stand ⇄ AVCOE feeder corridor. Student prototype, not an official MSRTC service."}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center gap-2">
+            <span className="bg-amber-50 text-amber-900 border border-amber-300 px-3 py-1 rounded-full text-[11px] font-mono font-bold">
+              {isMr ? "प्रात्यक्षिक प्रणाली (Demo)" : "Prototype Demo Fleet"}
+            </span>
             <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full text-[11px] font-mono font-bold flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-              {isMr ? "थेट सेवा सुरू" : "Live Service Online"}
+              {isMr ? "क्लाउड टेलिमेट्री सुरू" : "Cloud Sync Active"}
             </span>
           </div>
         </div>

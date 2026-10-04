@@ -165,15 +165,15 @@ export default function CommuterLivePage() {
     const minutes = Math.max(1, Math.round(etaMinutes));
     const crowdWord = isMr
       ? crowdLevel === "GREEN"
-        ? "जागा उपलब्ध आहे"
+        ? "कमी गर्दी आहे (हिरवा बॅज)"
         : crowdLevel === "YELLOW"
-        ? "मध्यम गर्दी आहे"
-        : "गाडी पूर्ण भरली आहे"
+        ? "मध्यम गर्दी आहे (पिवळा बॅज)"
+        : "गाडी पूर्ण भरली आहे (लाल बॅज)"
       : crowdLevel === "GREEN"
-      ? "seats are available"
+      ? "low crowd level (Green badge)"
       : crowdLevel === "YELLOW"
-      ? "moderately crowded"
-      : "fully packed";
+      ? "moderate crowd level (Yellow badge)"
+      : "high crowd level (Red badge)";
 
     const speechText = isMr
       ? `लक्ष द्या! संगमनेर ते अमृतवाहिनी कॉलेज लालपरी बस क्रमांक ${activeBus.bus_id}, ${minutes <= 1 ? "आताच" : `${minutes} मिनिटांत`} ${stopTitle} येथे पोहोचत आहे. गाडीत ${crowdWord}.`
@@ -214,8 +214,8 @@ export default function CommuterLivePage() {
               </div>
               <span className="text-xs text-slate-500">
                 {isMr
-                  ? "लालपरी एसटी महामंडळ • संगमनेर एसटी आगार • ६ थांबे"
-                  : "LalPari MSRTC • Sangamner ST Depot • 6 Stops Corridor"}
+                  ? "विद्यार्थी प्रोटोटाइप • संगमनेर फ्लीट (AI-THON Track 17) • ६ थांबे"
+                  : "Student Prototype • Sangamner Feeder (AI-THON Track 17) • 6 Stops"}
               </span>
             </div>
           </div>
@@ -454,7 +454,7 @@ export default function CommuterLivePage() {
               </div>
               <div>
                 <span className="text-[10px] text-slate-500 font-bold uppercase block">
-                  {isMr ? "गाडीत गर्दी" : "Crowd Level"}
+                  {isMr ? "गर्दी पातळी (Crowd Badge)" : "Crowd Level Badge"}
                 </span>
                 <span
                   className={`text-xs font-black ${
@@ -467,18 +467,20 @@ export default function CommuterLivePage() {
                 >
                   {isMr
                     ? crowdLevel === "GREEN"
-                      ? "जागा उपलब्ध आहे"
+                      ? "🟢 कमी गर्दी (<५०%)"
                       : crowdLevel === "YELLOW"
-                      ? "मध्यम गर्दी आहे"
-                      : "गाडी पूर्ण भरली आहे"
+                      ? "🟡 मध्यम गर्दी (५०-८०%)"
+                      : "🔴 अतिगर्दी / गाडी भरली (>८०%)"
                     : crowdLevel === "GREEN"
-                    ? "Seats Available"
+                    ? "🟢 Low Crowd (<50%)"
                     : crowdLevel === "YELLOW"
-                    ? "Moderately Packed"
-                    : "Fully Packed"}
+                    ? "🟡 Moderate (50-80%)"
+                    : "🔴 High Crowd (>80%)"}
                 </span>
                 <span className="text-[10px] text-slate-400 block">
-                  {isMr ? "चालकाद्वारे अद्यतनित" : "Updated by Driver"}
+                  {isMr
+                    ? `प्रवासी भार: ${occupancy}% (${activeBus.boarded || 18} प्रवासी)`
+                    : `Occupancy: ${occupancy}% (${activeBus.boarded || 18} onboard)`}
                 </span>
               </div>
             </div>

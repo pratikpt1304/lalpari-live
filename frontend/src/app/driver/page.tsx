@@ -497,9 +497,9 @@ export default function DriverPage() {
                   <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                     {busId}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 rounded-full font-bold">
-                    <Lock className="w-3 h-3 text-red-600" />
-                    Assigned Vehicle
+                  <span className="inline-flex items-center gap-1 text-[11px] bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full font-bold">
+                    <Lock className="w-3 h-3 text-amber-700" />
+                    Demo Feeder Fleet
                   </span>
                 </div>
                 <span className="text-xs text-slate-500 block mt-0.5">

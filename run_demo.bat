@@ -13,17 +13,17 @@ set "ROOT=%~dp0"
 cd /d "%ROOT%"
 
 echo [*] Starting Backend API (FastAPI + WebSockets on port 8000)...
-start "SmartTransit - Backend API (8000)" cmd /k "cd /d "%ROOT%backend" && python -m uvicorn main:app --host 0.0.0.0 --port 8000"
+start "LalPari Live - Backend API (8000)" cmd /k "cd /d "%ROOT%backend" && python -m uvicorn main:app --host 0.0.0.0 --port 8000"
 
 timeout /t 3 /nobreak >nul
 
 echo [*] Starting Frontend UI (Next.js on port 3000)...
-start "SmartTransit - Frontend UI (3000)" cmd /k "cd /d "%ROOT%frontend" && node ./node_modules/next/dist/bin/next start -p 3000"
+start "LalPari Live - Frontend UI (3000)" cmd /k "cd /d "%ROOT%frontend" && node ./node_modules/next/dist/bin/next start -p 3000"
 
 timeout /t 3 /nobreak >nul
 
 echo [*] Starting Route Simulator (Bus MH-17-4521)...
-start "SmartTransit - Route Simulator" cmd /k "cd /d "%ROOT%" && python simulator/simulate.py --speed 2.0"
+start "LalPari Live - Route Simulator" cmd /k "cd /d "%ROOT%" && python simulator/simulate.py --speed 2.0"
 
 echo.
 echo =====================================================================

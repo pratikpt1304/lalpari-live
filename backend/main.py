@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 import config
 
-app = FastAPI(title="SmartTransit AI Backend", version="1.0.0")
+app = FastAPI(title="LalPari Live Backend", version="1.0.0")
 
 # Enable CORS for frontend and external local access
 # In production, restrict to your actual frontend domains

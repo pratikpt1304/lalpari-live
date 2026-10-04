@@ -256,8 +256,8 @@ export default function DepotDashboardPage() {
                 <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900">
                   LalPari Transit Operations Center
                 </h1>
-                <span className="text-[10px] bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 rounded font-mono font-bold">
-                  MSRTC DEPOT CONTROL
+                <span className="text-[10px] bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded font-mono font-bold">
+                  PROTOTYPE DEMO
                 </span>
                 <span className="text-[11px] bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-mono font-bold flex items-center gap-1">
                   <span>Operator:</span>
@@ -265,7 +265,7 @@ export default function DepotDashboardPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                Sangamner Division &bull; Corridor Real-Time Situation &amp; Automated Feeder Dispatch
+                Sangamner Feeder Corridor &bull; Automated Feeder Dispatch Prototype (AI-THON 2.0 Track 17)
               </p>
             </div>
           </div>

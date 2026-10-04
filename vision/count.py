@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SmartTransit AI - Vision Passenger Counter
+LalPari Live - Vision Passenger Counter
 Ultralytics YOLOv8n + ByteTrack passenger boarding/deboarding counter.
 Monitors bus door video feed, detects passengers crossing virtual tripwire,
 and updates backend transit state at /api/occupancy in real time.
@@ -82,7 +82,7 @@ def run_fake_mode(bus_id: str, host: str, duration_sec: float = 30.0, capacity: 
     over ~30 seconds, providing guaranteed reliable demo execution.
     """
     print("=" * 60, flush=True)
-    print(" SmartTransit AI - Vision Passenger Counter (DEMO / FAKE MODE)", flush=True)
+    print(" LalPari Live - Vision Passenger Counter (DEMO / FAKE MODE)", flush=True)
     print(f" Bus ID: {bus_id} | Target Host: {host}", flush=True)
     print(" Ramping occupancy from 55% to 88% over ~30 seconds...", flush=True)
     print("=" * 60, flush=True)
@@ -175,7 +175,7 @@ def run_fake_mode(bus_id: str, host: str, duration_sec: float = 30.0, capacity: 
             cv2.rectangle(frame, (0, 0), (w, 40), (15, 23, 42), -1)
             cv2.putText(
                 frame,
-                f"SmartTransit AI - Door Vision Counter (Bus {bus_id})",
+                f"LalPari Live - Door Vision Counter (Bus {bus_id})",
                 (12, 26),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.55,
@@ -213,7 +213,7 @@ def run_fake_mode(bus_id: str, host: str, duration_sec: float = 30.0, capacity: 
             cv2.putText(frame, "SIMULATED FAKE MODE", (w - 172, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1)
 
             try:
-                cv2.imshow("SmartTransit AI - Computer Vision Door Counter", frame)
+                cv2.imshow("LalPari Live - Computer Vision Door Counter", frame)
                 key = cv2.waitKey(40) & 0xFF
                 if key == 27 or key == ord("q"):
                     print("Vision service exited by user.", flush=True)
@@ -249,7 +249,7 @@ def run_yolo_mode(
         sys.exit(1)
 
     print("=" * 60, flush=True)
-    print(f" SmartTransit AI - Live YOLOv8 + ByteTrack Vision Counter", flush=True)
+    print(f" LalPari Live - Live YOLOv8 + ByteTrack Vision Counter", flush=True)
     print(f" Bus ID: {bus_id} | Source: {video_source}", flush=True)
     print("=" * 60, flush=True)
 
@@ -370,7 +370,7 @@ def run_yolo_mode(
         cv2.rectangle(frame, (0, 0), (w, 36), (15, 23, 42), -1)
         cv2.putText(
             frame,
-            f"SmartTransit AI - Door Vision Counter | Bus {bus_id}",
+            f"LalPari Live - Door Vision Counter | Bus {bus_id}",
             (10, 24),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.5,
@@ -385,7 +385,7 @@ def run_yolo_mode(
         cv2.putText(frame, status_text, (10, h - 22), cv2.FONT_HERSHEY_SIMPLEX, 0.52, occ_color, 2)
 
         try:
-            cv2.imshow("SmartTransit AI - Computer Vision Door Counter", frame)
+            cv2.imshow("LalPari Live - Computer Vision Door Counter", frame)
             key = cv2.waitKey(20) & 0xFF
             if key == 27 or key == ord("q"):
                 break
@@ -397,7 +397,7 @@ def run_yolo_mode(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="SmartTransit AI Vision Service")
+    parser = argparse.ArgumentParser(description="LalPari Live Vision Service")
     parser.add_argument("--bus-id", default=DEFAULT_BUS_ID, help="Target Bus Registration ID")
     parser.add_argument("--host", default="localhost:8000", help="FastAPI backend host:port")
     parser.add_argument("--video", default="vision/door.mp4", help="Video file path or camera index")

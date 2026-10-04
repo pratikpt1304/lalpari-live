@@ -1,12 +1,12 @@
 """
-SmartTransit AI - Configuration
+LalPari Live (लालपरी लाईव्ह) - Configuration
 Centralized configuration for routes, stops, buses, thresholds, and ETA parameters.
-All coordinates can be verified on OpenStreetMap.
+All coordinates verified for Sangamner ST Stand ⇄ AVCOE corridor.
 """
 
 from typing import List, Dict, Any
 
-# Route stops for Sangamner SmartTransit corridor
+# Route stops for Sangamner LalPari Live corridor
 # Sangamner ST Stand -> Delhi Naka -> Akole Bypass -> Ghulewadi -> Amrutvahini Gate -> Amrutvahini College Campus
 STOPS: List[Dict[str, Any]] = [
     {

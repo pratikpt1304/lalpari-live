@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SmartTransit AI - Route Simulator
+LalPari Live (लालपरी लाईव्ह) - Route Simulator
 Replays bus MH-17-4521 along the Sangamner ST Stand -> Amrutvahini College route.
 Sends real-time driver GPS telemetry to /ws/driver/{bus_id} every 3 seconds.
 """
@@ -65,7 +65,7 @@ def generate_interpolated_path(stops: List[Dict], points_per_km: int = 15) -> Li
 async def run_simulation(bus_id: str, host: str, speed_multiplier: float, loop: bool, interval: float, token: str = "demo-driver-token"):
     uri = f"ws://{host}/ws/driver/{bus_id}?token={token}"
     print(f"==================================================")
-    print(f" SmartTransit AI - Route Simulator")
+    print(f" LalPari Live - Route Simulator")
     print(f" Bus: {bus_id}")
     print(f" Server: {uri}")
     print(f" Speed Multiplier: {speed_multiplier}x")
@@ -133,7 +133,7 @@ async def run_simulation(bus_id: str, host: str, speed_multiplier: float, loop: 
 
 
 def main():
-    parser = argparse.ArgumentParser(description="SmartTransit AI Route Simulator")
+    parser = argparse.ArgumentParser(description="LalPari Live Route Simulator")
     parser.add_argument("--bus-id", default="MH-17-4521", help="Bus registration ID")
     parser.add_argument("--host", default="localhost:8000", help="FastAPI host:port")
     parser.add_argument("--speed", type=float, default=2.0, help="Simulation speed multiplier (default: 2.0x)")
