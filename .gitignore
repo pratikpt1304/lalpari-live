@@ -41,9 +41,14 @@ wheels/
 .installed.cfg
 *.egg
 
-# Firebase Cache
+# Firebase Cache & Service Account Secrets
 .firebase/
 firebase-debug.log*
+*firebase-service-account*.json
+*serviceAccountKey*.json
+
+# TypeScript Build Info
+*.tsbuildinfo
 
 # OS metadata
 .DS_Store

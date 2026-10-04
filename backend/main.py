@@ -101,20 +101,20 @@ class TransitState:
         bus = self.buses[bus_id]
         bus_lat, bus_lng = bus["lat"], bus["lng"]
 
-        # Smoothed speed: average of speed_history with floor of config.SPEED_FLOOR_KMH
+        # Smoothed speed: moving average of last SPEED_WINDOW_SIZE (5) readings with floor (8 km/h)
         history = bus.get("speed_history", [])
         if history:
-            raw_avg = sum(history) / len(history)
+            window = history[-config.SPEED_WINDOW_SIZE:]
+            raw_avg = sum(window) / len(window)
             smoothed = max(raw_avg, config.SPEED_FLOOR_KMH)
         else:
-            smoothed = config.SPEED_FLOOR_KMH
+            smoothed = max(bus.get("speed", 0.0), config.SPEED_FLOOR_KMH)
         bus["smoothed_speed"] = round(smoothed, 1)
 
-        # Find closest stop or upcoming stop along the sequence
-        # We find which stop is immediately ahead
         stops = self.stops
-        # Find stop with minimum distance ahead
-        # Determine current segment
+        if not stops:
+            return
+
         closest_stop_idx = 0
         min_dist = float("inf")
         for idx, stop in enumerate(stops):
@@ -123,14 +123,6 @@ class TransitState:
                 min_dist = d
                 closest_stop_idx = idx
 
-        # If bus is very close (<0.05 km) to the stop, it is approaching or at it
-        # Target next upcoming stop
-        # If closest stop is idx, check if we passed it or heading to idx or idx+1
-        # For simple robust ETA along linear route:
-        # Distance to next stop + distances along remaining stops
-        target_idx = closest_stop_idx
-        # Check bearing / projection: if closest is stop 0 and we are moving towards 1, next is 1
-        # For hackathon demo, if distance to closest is < 0.08 km, next stop is min(len-1, idx + 1)
         if min_dist < 0.08 and closest_stop_idx < len(stops) - 1:
             next_idx = closest_stop_idx + 1
         else:
@@ -140,13 +132,23 @@ class TransitState:
         bus["next_stop_id"] = stops[next_idx]["id"]
 
         etas: Dict[str, float] = {}
-        # Calculate ETA to each stop from next_idx onward
-        # First: distance from bus to next_idx
-        dist_to_next = haversine_km(bus_lat, bus_lng, stops[next_idx]["lat"], stops[next_idx]["lng"])
+        for i in range(0, next_idx):
+            etas[stops[i]["id"]] = 0.0
+
+        raw_dist_to_next = haversine_km(bus_lat, bus_lng, stops[next_idx]["lat"], stops[next_idx]["lng"])
         
-        cumulative_dist = dist_to_next
-        eta_hours = (cumulative_dist / smoothed) * config.TRAFFIC_FACTOR
-        etas[stops[next_idx]["id"]] = max(0.5, round(eta_hours * 60, 1))
+        # DEMO GUARD: only for laptop/off-route testing (prevents 1000+ min ETA when tested away from corridor)
+        if getattr(config, "ENABLE_DEMO_GPS_GUARD", True) and raw_dist_to_next > 2.0:
+            cumulative_dist = 0.8
+        else:
+            cumulative_dist = max(0.05, raw_dist_to_next)
+
+        next_eta_hours = (cumulative_dist / smoothed) * config.TRAFFIC_FACTOR
+        next_eta_mins = round(next_eta_hours * 60, 1)
+        # DEMO GUARD: only for laptop/off-route testing (clamp to reasonable corridor max during demo)
+        if getattr(config, "ENABLE_DEMO_GPS_GUARD", True):
+            next_eta_mins = min(25.0, max(0.5, next_eta_mins))
+        etas[stops[next_idx]["id"]] = next_eta_mins
 
         prev_idx = next_idx
         for i in range(next_idx + 1, len(stops)):
@@ -156,12 +158,12 @@ class TransitState:
             )
             cumulative_dist += seg_dist
             eta_hours = (cumulative_dist / smoothed) * config.TRAFFIC_FACTOR
-            etas[stops[i]["id"]] = max(0.5, round(eta_hours * 60, 1))
+            eta_mins = round(eta_hours * 60, 1)
+            # DEMO GUARD: only for laptop/off-route testing
+            if getattr(config, "ENABLE_DEMO_GPS_GUARD", True):
+                eta_mins = min(25.0, max(0.5, eta_mins))
+            etas[stops[i]["id"]] = eta_mins
             prev_idx = i
-
-        # For stops already passed, set ETA to 0 (Passed)
-        for i in range(0, next_idx):
-            etas[stops[i]["id"]] = 0.0
 
         bus["etas"] = etas
 
@@ -173,7 +175,7 @@ class TransitState:
                 route_name = bus.get("route_short_name", "College Route")
                 pct_int = int(round(occ))
                 new_alerts.append({
-                    "id": f"alert-{bus_id}",
+                    "id": f"alert-overload-{bus_id}",
                     "bus_id": bus_id,
                     "route_name": route_name,
                     "occupancy_pct": pct_int,
@@ -201,15 +203,53 @@ class TransitState:
 state = TransitState()
 
 
-# Firebase Realtime Database Cloud Sync
-FIREBASE_RTDB_URL = "https://lalpari-live-default-rtdb.firebaseio.com/transit_state.json"
+# Firebase Realtime Database Cloud Sync via Firebase Admin SDK
+try:
+    import firebase_admin
+    from firebase_admin import credentials, db
+    HAS_FIREBASE_ADMIN = True
+except ImportError:
+    HAS_FIREBASE_ADMIN = False
+
+FIREBASE_DB_URL = "https://lalpari-live-default-rtdb.firebaseio.com"
+firebase_app = None
+firebase_admin_db_ref = None
+
+if HAS_FIREBASE_ADMIN:
+    import os
+    service_account_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_KEY") or os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
+    possible_paths = [
+        service_account_path,
+        os.path.join(os.path.dirname(__file__), "firebase-service-account.json"),
+        os.path.join(os.path.dirname(__file__), "serviceAccountKey.json"),
+        "firebase-service-account.json",
+        "serviceAccountKey.json",
+    ]
+    for p in possible_paths:
+        if p and os.path.exists(p):
+            try:
+                cred = credentials.Certificate(p)
+                firebase_app = firebase_admin.initialize_app(cred, {
+                    'databaseURL': FIREBASE_DB_URL
+                })
+                firebase_admin_db_ref = db.reference("transit_state")
+                print(f"[Firebase Admin] Authenticated successfully with service account from {p}", flush=True)
+                break
+            except Exception as e:
+                print(f"[Firebase Admin] Initialization error: {e}", flush=True)
+
+if not firebase_admin_db_ref:
+    print("[Firebase Sync] Notice: Service account key not found. Skipping cloud sync; local endpoints active.", flush=True)
+
 
 async def sync_to_firebase(snapshot: Dict[str, Any]):
+    if not firebase_admin_db_ref:
+        return
     try:
         loop = asyncio.get_event_loop()
         await loop.run_in_executor(
             None,
-            lambda: requests.put(FIREBASE_RTDB_URL, json=snapshot, timeout=2.5)
+            lambda: firebase_admin_db_ref.set(snapshot)
         )
     except Exception:
         pass
@@ -227,7 +267,7 @@ async def broadcast_state():
             disconnected.add(ws)
     state.live_connections.difference_update(disconnected)
 
-    # Automatically sync to Firebase Realtime Database cloud relay
+    # Automatically sync to Firebase Realtime Database cloud relay if configured
     asyncio.create_task(sync_to_firebase(snapshot))
 
 

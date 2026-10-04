@@ -83,10 +83,11 @@ OCCUPANCY_GREEN_MAX = 50   # < 50% Green
 OCCUPANCY_YELLOW_MAX = 80  # 50 - 80% Yellow, > 80% Red
 ALERT_THRESHOLD_PCT = 80.0 # Triggers high-capacity depot alert
 
-# ETA calculation parameters
+# ETA calculation parameters (matches Project Report)
 SPEED_FLOOR_KMH = 8.0      # Minimum speed floor so ETA never explodes when stationary/traffic
 SPEED_WINDOW_SIZE = 5      # Moving average of last 5 speed readings
-TRAFFIC_FACTOR = 1.2       # Traffic multiplier (1.0 = smooth, 1.2 = urban conditions)
+TRAFFIC_FACTOR = 1.15      # Traffic multiplier (default 1.15 per report)
+ENABLE_DEMO_GPS_GUARD = True  # DEMO GUARD: only for laptop/off-route testing
 
 # Server settings
 HOST = "0.0.0.0"

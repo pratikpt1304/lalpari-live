@@ -7,31 +7,38 @@
 [![Next.js 14](https://img.shields.io/badge/Next.js_14-App_Router-black?style=flat&logo=next.js)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-WebSockets-009688?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![YOLOv8](https://img.shields.io/badge/YOLOv8n-ByteTrack-FF6F00?style=flat&logo=opencv&logoColor=white)](https://ultralytics.com)
-[![Firebase](https://img.shields.io/badge/Firebase-Hosting_%26_Analytics-FFCA28?style=flat&logo=firebase&logoColor=black)](https://firebase.google.com/)
+[![Firebase](https://img.shields.io/badge/Firebase-Hosting_%26_RTDB-FFCA28?style=flat&logo=firebase&logoColor=black)](https://firebase.google.com/)
 
 ---
 
 ## 🌐 Live Production URL
-**Explore the deployed web app anywhere on desktop or mobile:**  
+**Explore the deployed prototype anywhere on desktop or mobile:**  
 👉 **[https://lalpari-live.web.app](https://lalpari-live.web.app)**
+
+> [!NOTE]
+> **Student Prototype Notice**: LalPari Live is an academic prototype developed for AI-THON 2.0 (Track 17: Smart Cities & Urban Mobility) for the Sangamner ST Stand ⇄ AVCOE corridor. It is not an official MSRTC service. Real-world latency and cellular handoffs are to be formally measured during a physical depot pilot.
 
 ---
 
 ## 💡 The Core Problem & Our Innovation
 
-In rural and semi-urban India, especially across Maharashtra's vast **MSRTC (Maharashtra State Road Transport Corporation)** network, commuters face two major daily struggles:
+In rural and semi-urban India, especially across Maharashtra's vast **MSRTC (Maharashtra State Road Transport Corporation)** network, commuters face three major daily struggles:
 1. **Blind Waiting**: No real-time bus tracking; passengers wait at rural ST stops for hours without knowing if the bus has left the depot.
 2. **Extreme Overcrowding**: Commuters (students, elderly, and women) fight to board already-packed buses while a semi-empty bus runs 10 minutes behind.
 3. **Depot Blindspot**: Depot managers have zero live occupancy data and only learn about route overloads after stranded passengers complain.
 
-**LalPari Live** solves this end-to-end using hardware already in place:
-* **Driver Smartphone GPS** streams sub-second location telemetry.
-* **Door-mounted Computer Vision (YOLOv8 + ByteTrack)** counts passengers boarding and deboarding in real time.
-* An **In-Memory Reactive Transit Engine** calculates smoothed Haversine ETAs and crowd badges, broadcasting updates via WebSockets simultaneously to commuters and depot controllers.
+**LalPari Live** solves this end-to-end using lightweight software and standard mobile devices:
+* **Driver Smartphone GPS** streams location updates every 3 seconds.
+* **Door-mounted Computer Vision (YOLOv8 + ByteTrack)** counts passengers boarding and deboarding across a virtual tripwire.
+* An **ETA Engine** calculates smoothed Haversine ETAs using a 5-reading speed moving average with an 8 km/h floor, broadcasting crowd badges simultaneously to commuters and depot controllers.
 
 ---
 
-## 🏗️ Architecture & Real-Time Cloud Sync
+## 🏗️ Architecture & Technology Stack
+
+The production deployment runs serverless on Google Firebase, with an optional local Python backend for running the computer vision passenger counter:
+* **Production Deployed Stack**: **Next.js 14 Static Export hosted on Firebase Hosting + Firebase Realtime Database (RTDB)**. All live synchronizations between commuters, drivers, and depot occur over real-time RTDB subscriptions.
+* **Local Compute Engine (Optional)**: A **FastAPI Python backend** is included for local environments to interface directly with the OpenCV / YOLOv8 vision pipeline.
 
 ```mermaid
 flowchart TD
@@ -40,12 +47,12 @@ flowchart TD
         DoorCam["📷 Door Camera (vision/count.py)<br/>YOLOv8 + ByteTrack Tripwire"]
     end
 
-    subgraph CloudRelay["2. Firebase Cloud Real-Time Mesh (Zero Cold Start)"]
-        RTDB["🔥 Firebase Realtime Database<br/>/transit_state (Latency &lt; 50ms)<br/>24/7 Always-On Serverless Hub"]
+    subgraph CloudRelay["2. Firebase Cloud Real-Time Mesh"]
+        RTDB["🔥 Firebase Realtime Database<br/>/transit_state<br/>Live Telemetry &amp; Alerts"]
     end
 
-    subgraph LocalEngine["3. Local Compute Engine (Optional Offline)"]
-        FastAPI["🚀 FastAPI Backend (port 8000)<br/>Haversine ETA + Moving Avg Speed"]
+    subgraph LocalEngine["3. Local Compute Engine (Optional)"]
+        FastAPI["🚀 FastAPI Backend (port 8000)<br/>Local Vision Ingestion &amp; Mirror"]
     end
 
     subgraph Clients["4. Live Stakeholder Dashboards"]
@@ -54,9 +61,9 @@ flowchart TD
     end
 
     DriverPhone -->|"Live GPS Sync @ 3s"| RTDB
-    DoorCam -->|"Occupancy Sync"| FastAPI
+    DoorCam -->|"Occupancy Sync"| RTDB
+    DoorCam -.->|"Optional Local POST"| FastAPI
     FastAPI -.->|"Mirror to Cloud"| RTDB
-    DriverPhone -.->|"Local Fallback WS"| FastAPI
 
     RTDB ==>|"Real-Time Push (onValue)"| Commuter
     RTDB ==>|"Real-Time Push (onValue)"| Depot
@@ -66,86 +73,65 @@ flowchart TD
 
 ## 🌟 Key Highlights & Regional Innovation
 
-1. **⚡ Zero Cold-Start Cloud Sync (Firebase Realtime Database)**:
-   - All 3 portals (`/driver`, `/live`, `/depot`) are connected via Firebase Realtime Database with **sub-50ms latency**.
-   - Judges and reviewers opening the site experience **instant zero-second loading** without server spin-up delays.
+1. **⚡ Serverless Cloud Sync (Firebase Realtime Database)**:
+   - All 3 portals (`/driver`, `/live`, `/depot`) synchronize via Firebase Realtime Database.
+   - GPS telemetry transmits every 3 seconds, keeping battery consumption low on driver phones while providing stable commuter updates. End-to-end latency is to be benchmarked in the field pilot.
 2. **文A Marathi (मराठी) Bilingual Localization**:
-   - Complete Maharashtra-native localization switchable via the `文A मराठी ↔ English` toggle pill.
-   - All stop names, route corridors, crowd levels, and status indicators render authentically in Marathi script (*उदा. संगमनेर बस स्थानक, जागा उपलब्ध आहे, सफर सुरू करा*).
+   - Complete native localization switchable via the `文A मराठी ↔ English` toggle.
+   - All stop names, route corridors, crowd levels, and status indicators render authentically in Marathi script (*उदा. संगमनेर बस स्थानक, कमी गर्दी, फेरी सुरू करा*).
 3. **🔊 Accessible Web Speech Voice Announcements ("आवाज सूचना")**:
-   - With one click, commuters hear clear synthesized audio announcements in Marathi or English before boarding:  
-     *"सावधान, बस क्रमांक MH-17-4521 पुढील 2 मिनिटांत दिल्ली नाका येथे पोहोचत आहे. प्रवासी भार मध्यम आहे."*
+   - Commuters can listen to synthesized audio announcements in Marathi or English before boarding:  
+     *"सावधान, बस क्रमांक MH-17-4521 पुढील 2 मिनिटांत दिल्ली नाका येथे पोहोचत आहे. प्रवासी गर्दी प्रमाण: कमी गर्दी आहे."*
    - Preceded by an acoustic Web Audio API attention chime.
 
 ---
 
 ## 📱 The 4 Core Portals
 
-### 1. 🏠 High-Converting Landing Page (`/`)
+### 1. 🏠 Landing Page (`/`)
 * **Value Prop**: *"Know where your bus is, and how full it is."*
-* **Live Animated Route Simulator**: Dynamic CSS/SVG bus illustration cycling through real crowd badges.
-* **8 Core Sections**: Hero, Problem Breakdown, 4-step How It Works, Three Portals, Real-time Crowd Badges Explainer, Target Impact Stats, and Instant QR Code.
-* **QR Code Scanner**: Scan with any smartphone to open the live bus tracker instantly.
+* **Demonstration Bus Card**: Displays simulated demo bus `MH-17-4521` with dynamic ETA calculation and a 3-color crowd level badge.
+* **Corridor Overview**: Shows all 6 official corridor stops with ₹10 flat fare and student pass validity notices.
 
 ### 2. 🗺️ Commuter Live Radar (`/live`)
-* **100% Public Access**: No login or friction required.
-* **Leaflet OpenStreetMap**: Moving bus markers with real-time direction and pulsating live beacon.
+* **100% Public Access**: No login required.
+* **Leaflet OpenStreetMap**: Moving bus markers with real-time direction and pulsating beacon.
 * **Smart Boarding Stop Selector**: Pick your boarding stop (*तुमचा थांबा*) and receive smoothed live arrival ETAs in minutes.
-* **Live Crowd Badges**:
-  * 🟢 **GREEN (<50%)**: *Seats Available*
-  * 🟡 **YELLOW (50% - 80%)**: *Filling Up (Moderate)*
-  * 🔴 **RED (>80%)**: *Overcrowded (Standing Only)*
-* **Audio Arrival Chime**: Web Audio API chime alerts commuters when the bus approaches their stop.
+* **Live Crowd Level Badges**:
+  * 🟢 **GREEN (<50%)**: *Low Crowd (<50%)*
+  * 🟡 **YELLOW (50% - 80%)**: *Moderate Crowd (50-80%)*
+  * 🔴 **RED (>80%)**: *High Crowd (>80%)*
 
 ### 3. 🚦 Driver In-Cab Cockpit (`/driver`)
-* **Role-Protected Access**: Authenticated via driver credentials.
-* **Assigned Vehicle Lock**: Vehicle ID (e.g. `MH-17-4521`) is locked from the session.
-* **One-Touch Start/Stop Trip**: Connects to `/ws/driver/{bus_id}?token=demo-driver-token`.
-* **Hardware GPS with Fallback**: Uses `navigator.geolocation.watchPosition` with automatic fallback to corridor interpolation.
-* **Cockpit HUD**: Digital speedometer, 3-second packet ingestion counter, and instant incident broadcast buttons (*Traffic Delay*, *Bus Full*).
+* **Role Demonstration Login**: Requires bus ID and 4-digit PIN (`1234`).
+* **Screen Wake Lock API**: Keeps the driver's phone screen awake while driving when placed on the dashboard.
+* **Hardware GPS with Fallback**: Uses `navigator.geolocation.watchPosition` with automatic dead-zone buffer when cellular connectivity drops.
 
 ### 4. 🏢 Depot Operations Center (`/depot`)
-* **Role-Protected Access**: Secure depot controller session.
-* **Operator Identification**: Header displays authenticated officer badge (*Operator: depot*).
-* **Automated Critical Overload Alerts**: If any bus exceeds 80% occupancy, an alarm siren sounds and a flashing red alert banner appears:  
-  `"College Route Overloaded at 88% - Dispatch Extra Feeder Bus"`
-* **1-Click Feeder Bus Dispatch**: Instantly triggers emergency feeder bus dispatch with a real-time countdown ETA.
-* **Fleet Table & CSV Export**: Full corridor situation room with 1-click audit CSV report download.
+* **Role Demonstration Login**: Username `depot` / password `depot123`.
+* **Automated Critical Overload Alert**: When occupancy exceeds 80%, an alarm siren sounds and an overload alert banner appears:  
+  `"Sangamner ST ➔ AVCOE Overloaded at 88% - Dispatch Extra Feeder Bus"`
+* **Automatic Alert Clearance**: When occupancy drops back to 80% or below, the overload alert automatically clears.
+* **1-Click Feeder Bus Dispatch**: Triggers a backup bus dispatch confirmation with an estimated arrival time.
 
 ---
 
-## 🔐 Access Control & Demo Credentials
+## 🔐 Access Control & Security Notice
 
 > [!IMPORTANT]
-> **Demo-grade access control only.** Production would use proper role-based authentication (e.g., JWT/OIDC with driver, depot-controller, and admin roles), with the depot dashboard behind MSRTC corporate credentials.
+> **Client-Side Demo Check**: On the static Firebase deployment, the login mechanism is a client-side demo check (`localStorage`) designed for demonstration purposes, not production-grade security. Real role-based access control (RBAC with JWT/OIDC authentication and enterprise IAM for depot operators) is planned as future production work.
 
-| Role | Username / Vehicle | Password / PIN | Description |
+| Role | Username / Bus ID | Password / PIN | Notes |
 |---|---|---|---|
 | **Commuter** | *No login needed* | *Public* | Open to all citizens and students |
-| **Driver** | `MH-17-4521` (or any bus) | `1234` | Authenticated In-Cab cockpit portal |
-| **Depot Controller**| `depot` | `depot123` | Tactical transit situation room |
-
-* **Brute-Force Guard**: In-memory IP rate limiter automatically blocks requests with **HTTP 429 (Cooldown: 60s)** after 5 consecutive failed attempts.
-* **Role Isolation**: Driver sessions cannot access the Depot console; Depot sessions cannot access the Driver cockpit.
-
-### ⚙️ Environment Variables & Configuration
-
-Create a `.env.local` inside `frontend/` (or copy from `.env.example`):
-
-| Variable | Default Value | Description |
-|---|---|---|
-| `DEMO_DRIVER_PIN` | `1234` | Driver login PIN |
-| `DEMO_DEPOT_USER` | `depot` | Depot controller username |
-| `DEMO_DEPOT_PASSWORD` | `depot123` | Depot controller password |
-| `AUTH_SECRET` | `change-me-secret-key-32-chars-min!` | HMAC signature secret for HTTP-only cookies |
-| `DEMO_DRIVER_TOKEN` | `demo-driver-token` | Authenticated driver token for WebSocket validation |
-| `NEXT_PUBLIC_BACKEND_URL` | *(Empty on cloud)* | Custom backend endpoint override (e.g. `http://localhost:8000`) |
+| **Driver** | `MH-17-4521` | `1234` | Demo credentials only |
+| **Depot Controller**| `depot` | `depot123` | Demo credentials only |
 
 ---
 
 ## 🗺️ Corridor Stops (Sangamner ST Route)
 
-Coordinates are centralized in `backend/config.py` and aligned with OpenStreetMap landmarks around Sangamner:
+Coordinates are aligned with OpenStreetMap landmarks along the Sangamner ST Stand ⇄ AVCOE corridor (5.8 km):
 
 | Stop # | Stop Name (मराठी नाव) | Lat | Lng | Landmark Reference |
 |:---:|---|:---:|:---:|---|
@@ -158,83 +144,70 @@ Coordinates are centralized in `backend/config.py` and aligned with OpenStreetMa
 
 ---
 
-## ⚡ 1-Command Local Quickstart
+## 🚀 How to Run the Demo
 
-### On Windows
-Double-click `run_demo.bat` or run:
-```powershell
-.\run_demo.bat
-```
-*(Automatically boots FastAPI on port 8000, Next.js frontend on port 3000, and Route Simulator in separate coordinated windows, then opens your default browser).*
+To run the complete synchronized suite locally, start the components in the exact following order:
 
-### On Linux / macOS
-```bash
-chmod +x run_demo.sh
-./run_demo.sh
+```text
+Start Order:
+1. Backend (FastAPI on port 8000)
+2. Vision Counter (YOLOv8 --fake ramp or door video)
+3. Route Simulator (Bus MH-17-4521 telemetry)
+4. Frontend (Next.js on port 3000)
 ```
+
+### 1-Click Automated Scripts
+* **On Windows**: Run `.\run_demo.bat`
+* **On Linux / macOS**: Run `./run_demo.sh`
+
+### Manual Step-by-Step Execution
+1. **Start Backend**:
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   python -m uvicorn main:app --host 0.0.0.0 --port 8000
+   ```
+2. **Start Vision Counter**:
+   ```bash
+   # For guaranteed presentation execution (ramps 55% -> 88% over 30s):
+   python vision/count.py --fake --duration 30
+
+   # Or with pre-recorded doorway video:
+   python vision/count.py --video vision/door.mp4
+
+   # Or with live webcam:
+   python vision/count.py --webcam
+   ```
+3. **Start Route Simulator**:
+   ```bash
+   python simulator/simulate.py --bus-id MH-17-4521 --speed 2.0 --interval 3.0 --loop
+   ```
+4. **Start Frontend UI**:
+   ```bash
+   cd frontend
+   npm install
+   npm run build
+   npm start
+   ```
+   Open `http://localhost:3000`.
 
 ---
 
-## 🛠️ Component-by-Component Setup
+## 🧹 Repository Hygiene & Submission Guidelines
 
-### 1. Backend (FastAPI + WebSockets)
-```bash
-cd backend
-pip install -r requirements.txt
-python -m uvicorn main:app --host 0.0.0.0 --port 8000
-```
-* Snapshot: `http://localhost:8000/api/state`
-* Commuter WebSocket: `ws://localhost:8000/ws/live`
-* Driver Telemetry: `ws://localhost:8000/ws/driver/MH-17-4521?token=demo-driver-token`
+When packaging a ZIP archive for competition submission or code review, **never include local secrets, build caches, or temporary files**:
 
-### 2. Frontend (Next.js 14, Tailwind, Leaflet)
-```bash
-cd frontend
-npm install
-npm run build
-npm start
-```
-Runs at `http://localhost:3000`.
+### Files & Folders to Exclude from Any Submission ZIP:
+* `frontend/.env*` (environment configurations)
+* `.firebase/` (Firebase CLI cache)
+* `*.tsbuildinfo` (TypeScript build caches)
+* `node_modules/` and `**/node_modules/`
+* `frontend/.next/` (Next.js build cache)
+* `frontend/out/` (compiled static export)
+* `*firebase-service-account*.json` and `*serviceAccountKey*.json`
+* `__pycache__/` and `*.pyc`
 
-### 3. Route Simulator
-```bash
-python simulator/simulate.py --bus-id MH-17-4521 --speed 2.0 --interval 3.0 --loop
-```
-Interpolates GPS along the 6 stops and sends updates every 3 seconds to the backend.
-
-### 4. Computer Vision Passenger Counter
-```bash
-# Recommended for Hackathon Evaluation (Guaranteed GPU-free execution)
-python vision/count.py --fake --duration 30.0
-
-# With sample door video:
-python vision/count.py --video vision/door.mp4
-
-# With live camera:
-python vision/count.py --webcam
-```
-
----
-
-## ⏱️ 3-Minute Hackathon Demo Script for Judges
-
-| Time | Screen / Action | What the Judges See |
-|:---:|---|---|
-| **0:00 - 0:45** | **Landing Page (`https://lalpari-live.web.app`)** | Walk through the problem statement, live animated bus preview with cycling crowd badges, and 8-section layout. Point out that commuters don't need an account. Click **"Open Live Map"**. |
-| **0:45 - 1:45** | **Commuter Map (`/live`)** | Select **Ghulewadi Phata**. Point out bus **MH-17-4521** moving live along the corridor every 3s via WebSockets. Highlight the live arrival ETA decreasing and the **Yellow Crowd Badge (54% - Filling Up)**. |
-| **1:45 - 2:20** | **Door-Camera AI (`vision/count.py`)** | Run `python vision/count.py --fake`. The OpenCV window shows passengers crossing the virtual tripwire with bounding boxes and IDs. Occupancy climbs past **80%**. Watch the commuter badge turn **RED (Overcrowded)** in real time! |
-| **2:20 - 3:00** | **Depot Situation Room (`/depot`)** | Log in with demo autofill (`depot` / `depot123`). The siren triggers and the critical alert appears: *"College Route Overloaded at 88% - Dispatch Extra Feeder Bus"*. Tap **"DISPATCH FEEDER BUS"**; green confirmation immediately appears showing feeder bus assigned with 4-min arrival time. |
-
----
-
-## 🏷️ Brand Identity & MSRTC Collaboration Strategy
-
-* **Cultural Resonance**: In Maharashtra, the red state transport bus is affectionately known across every village and town as the **"Lal Pari" (लालपरी)**.
-* **Pitch Positioning**: Positioned as *"A dedicated smart mobility pilot designed for MSRTC ST Depots and Commuters."*
-* **Target Impact**:
-  * 📉 **35 - 45%** shorter average commuter wait times.
-  * ⛽ **15 - 20%** diesel fuel savings through dynamic feeder dispatch.
-  * 🛡️ **Safer boarding** for students, women, and senior citizens.
+A clean zip generator script is provided in the repository root or can be created via Python's standard `zipfile` module.
 
 ---
 

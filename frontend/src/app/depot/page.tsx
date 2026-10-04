@@ -240,6 +240,14 @@ export default function DepotDashboardPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       <TopNav />
 
+      {/* Student prototype disclaimer banner */}
+      <div className="bg-[#0F172A] text-slate-300 border-b border-slate-800 text-[11px] py-1 px-4 text-center font-medium">
+        <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 mr-2">
+          PROTOTYPE
+        </span>
+        Student prototype - simulated data - not an official MSRTC service
+      </div>
+
       {/* Controller Mission Header */}
       <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 sticky top-[48px] z-30 shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -316,7 +324,7 @@ export default function DepotDashboardPage() {
           <div className="max-w-md mx-auto my-14 bg-white p-8 rounded-3xl border-2 border-slate-200 text-center text-slate-600 shadow-xl space-y-3">
             <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
             <p className="text-sm font-bold text-slate-900">Verifying Depot Controller Session...</p>
-            <p className="text-xs text-slate-500">Connecting to MSRTC Transit Situation Room</p>
+            <p className="text-xs text-slate-500">Connecting to Transit Situation Room Prototype</p>
           </div>
         ) : (
           /* Authenticated High-Tech Depot Console */

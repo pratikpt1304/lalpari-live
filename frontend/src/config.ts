@@ -16,6 +16,7 @@ export interface BusState {
   lng: number;
   speed: number;
   smoothed_speed: number;
+  speed_history?: number[];
   capacity: number;
   boarded: number;
   deboarded: number;
@@ -28,6 +29,14 @@ export interface BusState {
   trip_active?: boolean;
   last_update: number;
 }
+
+// ─── ETA & Demo Constants (matches Project Report) ───────────────────────────
+export const DEMO_DEFAULT_OCCUPANCY = 54.0;
+export const SPEED_FLOOR_KMH = 8.0;
+export const TRAFFIC_FACTOR = 1.15;
+export const SPEED_WINDOW_SIZE = 5;
+// DEMO GUARD: only for laptop/off-route testing (prevents 1000+ min ETA when tested away from corridor)
+export const ENABLE_DEMO_GPS_GUARD = true;
 
 export interface TransitAlert {
   id: string;

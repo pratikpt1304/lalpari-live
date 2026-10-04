@@ -20,20 +20,35 @@ DEFAULT_CAPACITY = 50
 
 
 def post_occupancy_update(host: str, bus_id: str, boarded: int, deboarded: int, occupancy_pct: float):
-    url = f"http://{host}/api/occupancy"
-    payload = {
-        "bus_id": bus_id,
-        "boarded": int(boarded),
-        "deboarded": int(deboarded),
-        "occupancy_pct": round(occupancy_pct, 1),
-    }
+    crowd = "RED" if occupancy_pct > 80.0 else ("YELLOW" if occupancy_pct >= 50.0 else "GREEN")
+    
+    # 1. Local backend update (if running)
+    if host:
+        url = f"http://{host}/api/occupancy"
+        payload = {
+            "bus_id": bus_id,
+            "boarded": int(boarded),
+            "deboarded": int(deboarded),
+            "occupancy_pct": round(occupancy_pct, 1),
+        }
+        try:
+            requests.post(url, json=payload, timeout=1.0)
+        except Exception:
+            pass
+
+    # 2. Direct Firebase Cloud Sync (updates https://lalpari-live.web.app live immediately)
     try:
-        res = requests.post(url, json=payload, timeout=1.5)
-        if res.status_code == 200:
-            data = res.json()
-            return data
-    except Exception as e:
-        print(f"[Vision Service] Could not POST to {url}: {e}", flush=True)
+        fb_url = f"https://lalpari-live-default-rtdb.firebaseio.com/transit_state/buses/{bus_id}.json"
+        fb_payload = {
+            "boarded": int(boarded),
+            "deboarded": int(deboarded),
+            "occupancy_pct": round(occupancy_pct, 1),
+            "crowd_level": crowd,
+            "last_update": int(time.time() * 1000),
+        }
+        requests.patch(fb_url, json=fb_payload, timeout=2.0)
+    except Exception:
+        pass
     return None
 
 

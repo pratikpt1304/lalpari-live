@@ -192,6 +192,16 @@ export default function CommuterLivePage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       <TopNav />
 
+      {/* Student prototype disclaimer banner */}
+      <div className="bg-[#0F172A] text-slate-300 border-b border-slate-800 text-[11px] py-1 px-4 text-center font-medium">
+        <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 mr-2">
+          {isMr ? "प्रोटोटाइप" : "PROTOTYPE"}
+        </span>
+        {isMr
+          ? "विद्यार्थी प्रोटोटाइप • सिम्युलेटेड डेटा • अधिकृत एसटी महामंडळ सेवा नाही"
+          : "Student prototype - simulated data - not an official MSRTC service"}
+      </div>
+
       {/* Clean Route Selector Bar */}
       <div className="bg-white border-b border-slate-200 px-4 py-3 sticky top-[48px] z-30 shadow-sm">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">

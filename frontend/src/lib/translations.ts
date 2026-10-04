@@ -125,7 +125,7 @@ export const translations: Record<Language, Translations> = {
     nav_depot: "Depot",
     nav_login: "Login",
     nav_logout: "Logout",
-    nav_brand_tag: "MSRTC",
+    nav_brand_tag: "Prototype • Sangamner",
 
     lang_label: "मराठी",
     switch_lang_btn: "मराठी मध्ये पहा",

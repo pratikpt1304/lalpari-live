@@ -64,6 +64,13 @@ export default function LandingPage() {
   const isTripActive = Boolean(activeBus?.trip_active);
   const isMoving = isTripActive || (activeBus?.speed || 0) > 1.0;
   const currentEta = activeBus?.etas?.[selectedStopId] ?? 3.0;
+  const crowdLevel =
+    activeBus?.crowd_level ||
+    (activeBus?.occupancy_pct > 80
+      ? "RED"
+      : activeBus?.occupancy_pct > 50
+      ? "YELLOW"
+      : "GREEN");
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-[#E11D2A] selection:text-white">
@@ -188,10 +195,15 @@ export default function LandingPage() {
                     </div>
                   </div>
 
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping mr-1.5" />
-                    {isTripActive ? (isMr ? "मार्ग सुरू आहे (LIVE GPS)" : "TRIP ACTIVE (LIVE GPS)") : (isMr ? "स्थानकावर सज्ज (डेमो)" : "AT STAND (DEMO)")}
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping mr-1.5" />
+                      {isTripActive ? (isMr ? "मार्ग सुरू आहे (LIVE GPS)" : "TRIP ACTIVE (LIVE GPS)") : (isMr ? "स्थानकावर सज्ज" : "AT STAND")}
+                    </span>
+                    <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 font-semibold">
+                      {isMr ? "सिम्युलेशन डेटा (Demo)" : "Demo Simulation"}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Bus Number & Ticket Fare */}
@@ -201,9 +213,14 @@ export default function LandingPage() {
                       <Bus className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-sm font-black text-slate-900 block">
-                        {activeBus.bus_id}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-black text-slate-900 block">
+                          {activeBus.bus_id}
+                        </span>
+                        <span className="text-[9px] font-mono text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded font-semibold">
+                          {isMr ? "चाचणी बस" : "Simulated Bus"}
+                        </span>
+                      </div>
                       <span className="text-[11px] text-slate-500">
                         {isMr ? "पुढील थांबा: " : "Next: "}
                         <strong className="text-slate-800">
@@ -219,6 +236,53 @@ export default function LandingPage() {
                     </span>
                     <span className="text-sm font-black text-emerald-600 font-mono">
                       {isMr ? "₹१०" : "₹10"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 3-COLOR CROWD LEVEL BADGE (CORE INNOVATION) */}
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                      {isMr ? "गर्दी पातळी (Crowd Level):" : "Crowd Level Badge:"}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black border ${
+                        crowdLevel === "RED"
+                          ? "bg-red-100 text-red-800 border-red-300"
+                          : crowdLevel === "YELLOW"
+                          ? "bg-amber-100 text-amber-800 border-amber-300"
+                          : "bg-emerald-100 text-emerald-800 border-emerald-300"
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          crowdLevel === "RED"
+                            ? "bg-red-500 animate-pulse"
+                            : crowdLevel === "YELLOW"
+                            ? "bg-amber-500"
+                            : "bg-emerald-500"
+                        }`}
+                      />
+                      {crowdLevel === "RED"
+                        ? isMr
+                          ? "अतिगर्दी (>८०%) • High Crowd"
+                          : "High Crowd (>80%)"
+                        : crowdLevel === "YELLOW"
+                        ? isMr
+                          ? "मध्यम गर्दी (५०-८०%) • Moderate"
+                          : "Moderate Crowd (50-80%)"
+                        : isMr
+                        ? "कमी गर्दी (<५०%) • Low Crowd"
+                        : "Low Crowd (<50%)"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5 border-t border-slate-200/60">
+                    <span>
+                      {isMr ? "बस क्षमता:" : "Capacity:"} <strong className="text-slate-700">{activeBus.capacity || 50}</strong>
+                    </span>
+                    <span>
+                      {isMr ? "प्रवासी संख्या (Headcount):" : "AI Vision Count:"} <strong className="text-slate-700">{activeBus.boarded || 18}</strong> ({Math.round(activeBus.occupancy_pct || 36)}%)
                     </span>
                   </div>
                 </div>
@@ -242,9 +306,16 @@ export default function LandingPage() {
                   </select>
 
                   <div className="flex items-center justify-between pt-1">
-                    <span className="text-xs text-slate-500">
-                      {isMr ? "अपेक्षित आगमन वेळ:" : "Estimated Arrival:"}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs text-slate-500">
+                        {isMr ? "अपेक्षित आगमन वेळ:" : "Estimated Arrival:"}
+                      </span>
+                      {!isTripActive && (
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          {isMr ? "(सिम्युलेटेड वेळ)" : "(Demo ETA)"}
+                        </span>
+                      )}
+                    </div>
                     <span className="text-sm font-black text-emerald-600 font-mono">
                       {currentEta <= 0.5 ? (isMr ? "आताच!" : "Now!") : `${currentEta.toFixed(1)} ${isMr ? "मिनिटात" : "mins"}`}
                     </span>
@@ -364,8 +435,8 @@ export default function LandingPage() {
                 </h3>
                 <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                   {isMr
-                    ? "मोबाईल डॅशबोर्डवर ठेवा आणि 'Start Route' दाबा. मोबाईलचा GPS आपोआप बसची लाईव्ह लोकेशन प्रवाशांना पाठवतो."
-                    : "Place mobile on dashboard and tap 'Start Route'. Phone GPS automatically broadcasts live bus position."}
+                    ? "४-अंकी सुरक्षित पिनद्वारे लॉगिन करा, फोन डॅशबोर्डवर ठेवा आणि फेरी सुरू करा. स्क्रीन वेक-लॉक आणि थेट GPS आपोआप लोकेशन ब्रॉडकास्ट करते."
+                    : "Secure 4-digit PIN login. Place phone on dashboard and start route. Screen Wake Lock and live GPS broadcast position seamlessly."}
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-slate-100 flex items-center text-xs font-bold text-blue-600">

@@ -368,7 +368,7 @@ function LoginForm() {
           >
             <span className="flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>Demo credentials</span>
+              <span>Demo credentials only</span>
               <span className="text-[10px] bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-bold uppercase">
                 Demo only
               </span>
@@ -449,6 +449,15 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       <TopNav />
+
+      {/* Student prototype disclaimer banner */}
+      <div className="bg-[#0F172A] text-slate-300 border-b border-slate-800 text-[11px] py-1 px-4 text-center font-medium">
+        <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 mr-2">
+          PROTOTYPE
+        </span>
+        Student prototype - simulated data - not an official MSRTC service
+      </div>
+
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
         <Suspense
           fallback={
