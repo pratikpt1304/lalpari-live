@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -65,6 +65,11 @@ export default function DepotDashboardPage() {
   const [connected, setConnected] = useState<boolean>(true);
   const [dispatchedBus, setDispatchedBus] = useState<string | null>(null);
   const [audioAlerts, setAudioAlerts] = useState<boolean>(true);
+  const audioAlertsRef = useRef<boolean>(audioAlerts);
+  useEffect(() => {
+    audioAlertsRef.current = audioAlerts;
+  }, [audioAlerts]);
+  const prevAlertsCountRef = useRef<number>(0);
   const [searchFilter, setSearchFilter] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "OVERLOADED" | "NORMAL">("ALL");
   const [exportNotice, setExportNotice] = useState<string | null>(null);
@@ -115,9 +120,14 @@ export default function DepotDashboardPage() {
 
   // Web Audio alert beep
   const playAlertSiren = () => {
-    if (!audioAlerts || typeof window === "undefined") return;
+    if (!audioAlertsRef.current || typeof window === "undefined") return;
     try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtxClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtxClass) return;
+      const audioCtx = new AudioCtxClass();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "sawtooth";
@@ -130,7 +140,7 @@ export default function DepotDashboardPage() {
       osc.start();
       osc.stop(audioCtx.currentTime + 0.4);
     } catch (e) {
-      console.warn("Audio alert error:", e);
+      console.warn("Audio alert error (autoplay policy handled):", e);
     }
   };
 
@@ -140,9 +150,10 @@ export default function DepotDashboardPage() {
       if (snapshot.stops && snapshot.stops.length > 0) setStops(snapshot.stops);
       if (snapshot.buses && Object.keys(snapshot.buses).length > 0) setBuses(snapshot.buses);
       if (snapshot.alerts) {
-        if (snapshot.alerts.length > 0 && alerts.length === 0) {
+        if (snapshot.alerts.length > 0 && prevAlertsCountRef.current === 0) {
           playAlertSiren();
         }
+        prevAlertsCountRef.current = snapshot.alerts.length;
         setAlerts(snapshot.alerts);
       }
       setConnected(true);
@@ -205,9 +216,9 @@ export default function DepotDashboardPage() {
       if (ws) ws.close();
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
     };
-  }, [audioAlerts]);
+  }, []);
 
-  const handleDispatchFeeder = (route: string) => {
+  const handleDispatchFeeder = (_route: string) => {
     setDispatchedBus("MH-17-Reserve-01");
     setTimeout(() => {
       setDispatchedBus(null);
@@ -215,7 +226,33 @@ export default function DepotDashboardPage() {
   };
 
   const handleExportData = () => {
-    setExportNotice("Exporting MSRTC Sangamner Corridor Telemetry Log (CSV)...");
+    try {
+      const headers = ["Bus ID", "Route", "Status", "Occupancy (%)", "Crowd Level", "Speed (km/h)", "Latitude", "Longitude", "Last Update"];
+      const rows = Object.values(buses).map((b) => [
+        b.bus_id,
+        "\"Sangamner ST Stand <-> AVCOE\"",
+        `"${b.status || 'Active'}"`,
+        b.occupancy_pct ?? 0,
+        b.crowd_level ?? 'GREEN',
+        b.speed ?? 0,
+        b.lat ?? 0,
+        b.lng ?? 0,
+        b.last_update ? `"${new Date(b.last_update).toISOString()}"` : `"${new Date().toISOString()}"`
+      ]);
+      const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `lalpari_telemetry_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setExportNotice("Exported MSRTC Sangamner Corridor Telemetry Log (CSV)");
+    } catch (e) {
+      setExportNotice("Export failed");
+    }
     setTimeout(() => setExportNotice(null), 3500);
   };
 
@@ -595,7 +632,12 @@ export default function DepotDashboardPage() {
                               {bus.next_stop}
                             </td>
                             <td className="py-3.5 px-3">
-                              {bus.trip_active ? (
+                              {bus.last_update && (Date.now() - bus.last_update > 30000) ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                  {"STALE (>30s)"}
+                                </span>
+                              ) : bus.trip_active ? (
                                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
                                   ACTIVE

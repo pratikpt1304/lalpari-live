@@ -12,6 +12,26 @@ echo.
 set "ROOT=%~dp0"
 cd /d "%ROOT%"
 
+where python >nul 2>&1
+if %errorlevel% neq 0 (
+    echo [ERROR] Python is not found in PATH! Please install Python 3.10+.
+    pause
+    exit /b 1
+)
+
+where node >nul 2>&1
+if %errorlevel% neq 0 (
+    echo [ERROR] Node.js is not found in PATH! Please install Node.js 18+.
+    pause
+    exit /b 1
+)
+
+if not exist "%ROOT%frontend\.next" (
+    echo [Notice] Next.js build not found. Running npm run build first...
+    cd /d "%ROOT%frontend" && npm run build
+    cd /d "%ROOT%"
+)
+
 echo [1/4] Starting Backend API (FastAPI on port 8000)...
 start "LalPari Live - 1. Backend API (8000)" cmd /k "cd /d "%ROOT%backend" && python -m uvicorn main:app --host 0.0.0.0 --port 8000"
 

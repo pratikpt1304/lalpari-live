@@ -1,31 +1,40 @@
 import asyncio
 import json
 import math
+import os
+import sys
 import time
-import requests
 from typing import Dict, List, Any, Optional, Set
+import requests
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+# Ensure backend directory is in sys.path regardless of execution working directory
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+if CURRENT_DIR not in sys.path:
+    sys.path.insert(0, CURRENT_DIR)
 
 import config
 
 app = FastAPI(title="LalPari Live Backend", version="1.0.0")
 
 # Enable CORS for frontend and external local access
-# In production, restrict to your actual frontend domains
 ALLOWED_ORIGINS = [
     "https://lalpari-live.web.app",
     "https://lalpari-live.firebaseapp.com",
     "http://localhost:3000",
     "http://localhost:3001",
     "http://127.0.0.1:3000",
-    "*",  # Keep wildcard for hackathon demo; remove in production
+    "http://127.0.0.1:3001",
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

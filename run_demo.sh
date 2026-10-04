@@ -19,6 +19,14 @@ cleanup() {
 }
 trap cleanup SIGINT SIGTERM EXIT
 
+command -v python3 >/dev/null 2>&1 || { echo "[ERROR] python3 is required but not installed. Aborting." >&2; exit 1; }
+command -v node >/dev/null 2>&1 || { echo "[ERROR] node is required but not installed. Aborting." >&2; exit 1; }
+
+if [ ! -d "frontend/.next" ]; then
+    echo "[Notice] Next.js build not found. Running npm run build first..."
+    (cd frontend && npm run build)
+fi
+
 echo "[1/4] Starting Backend API (FastAPI on port 8000)..."
 (cd backend && python3 -m uvicorn main:app --host 0.0.0.0 --port 8000) &
 BACKEND_PID=$!

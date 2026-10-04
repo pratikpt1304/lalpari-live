@@ -143,9 +143,10 @@ export default function CommuterLivePage() {
 
   // Sanitized ETA (capped at 25.0 min for the 5.8 km Sangamner feeder corridor)
   const rawEta = activeBus?.etas?.[selectedStopId];
+  const isValidEta = typeof rawEta === "number" && !isNaN(rawEta) && isFinite(rawEta) && rawEta > 0;
   const etaMinutes = isPassed
     ? 0
-    : rawEta !== undefined && rawEta > 0
+    : isValidEta
     ? Math.min(25.0, Math.max(0.5, rawEta))
     : isTripActive
     ? 3.0
@@ -522,14 +523,31 @@ export default function CommuterLivePage() {
                 <span className="text-[10px] text-slate-500 font-bold uppercase block">
                   {isMr ? "थेट स्थिती" : "Status"}
                 </span>
-                <span className="text-xs font-black text-emerald-700 flex items-center gap-1.5">
-                  {isTripActive && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />}
-                  {isTripActive
-                    ? isMr ? "मार्ग सुरू आहे (LIVE)" : "Trip In Progress (LIVE)"
-                    : isMr ? "स्टँडवर उपलब्ध" : "At ST Stand"}
+                <span className="text-xs font-black flex items-center gap-1.5">
+                  {activeBus?.last_update && (Date.now() - activeBus.last_update > 30000) ? (
+                    <span className="text-amber-700">
+                      {isMr ? "⚠️ सिग्नल खंडित (Stale >३०s)" : "⚠️ Stale signal (>30s)"}
+                    </span>
+                  ) : isTripActive ? (
+                    <span className="text-emerald-700 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                      {isMr ? "मार्ग सुरू आहे (LIVE)" : "Trip In Progress (LIVE)"}
+                    </span>
+                  ) : (
+                    <span className="text-slate-700">
+                      {isMr ? "स्थानकावर थांबलेली (At Stand)" : "Stationary at Stand"}
+                    </span>
+                  )}
                 </span>
                 <span className="text-[10px] text-slate-400 block">
-                  {isMr ? "संगमनेर आगार नियंत्रण" : "Sangamner ST Depot"}
+                  {activeBus?.last_update ? (
+                    <span>
+                      {isMr ? "शेवटचे अपडेट: " : "Last updated: "}
+                      {new Date(activeBus.last_update).toLocaleTimeString()}
+                    </span>
+                  ) : (
+                    isMr ? "संगमनेर आगार नियंत्रण" : "Sangamner ST Depot"
+                  )}
                 </span>
               </div>
             </div>

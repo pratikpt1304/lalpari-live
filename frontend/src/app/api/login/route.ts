@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
         value: token,
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: process.env.NODE_ENV === "production" && req.nextUrl.protocol === "https:",
         path: "/",
         maxAge: 8 * 3600, // 8 hours
       });
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
         value: token,
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: process.env.NODE_ENV === "production" && req.nextUrl.protocol === "https:",
         path: "/",
         maxAge: 8 * 3600, // 8 hours
       });

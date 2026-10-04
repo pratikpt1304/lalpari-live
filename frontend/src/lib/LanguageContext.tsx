@@ -115,7 +115,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
 
-    window.speechSynthesis.speak(utterance);
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      console.warn("SpeechSynthesis speak error:", e);
+      setIsSpeaking(false);
+    }
   };
 
   return (

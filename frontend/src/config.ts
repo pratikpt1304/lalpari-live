@@ -93,10 +93,12 @@ export function getWebSocketUrl(): string | null {
   return `${wsUrl}/ws/live`;
 }
 
-export function getDriverWebSocketUrl(busId: string): string {
+export function getDriverWebSocketUrl(busId: string, token: string = "demo-driver-token"): string | null {
   const base = getBackendBaseUrl();
+  if (!base) return null;
   const wsUrl = base.replace(/^http/, "ws");
-  return `${wsUrl}/ws/driver/${busId}`;
+  const tokenParam = encodeURIComponent(token);
+  return `${wsUrl}/ws/driver/${busId}?token=${tokenParam}`;
 }
 
 

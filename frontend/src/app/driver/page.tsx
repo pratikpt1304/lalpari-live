@@ -38,7 +38,7 @@ import {
   setDriverTripState,
   advanceBusToStop,
 } from "../../lib/firebaseTransit";
-import { DEFAULT_STOPS } from "../../config";
+import { DEFAULT_STOPS, getDriverWebSocketUrl } from "../../config";
 
 export default function DriverPage() {
   const router = useRouter();
@@ -80,8 +80,11 @@ export default function DriverPage() {
   const coordsRef = useRef(currentCoords);
   const wakeLockRef = useRef<any>(null);
   const lastGeofenceStopRef = useRef<string | null>(null);
+  const gpsSourceRef = useRef<"DEVICE_GPS" | "SIMULATED">(gpsSource);
+  const simStepRef = useRef<number>(0);
 
   coordsRef.current = currentCoords;
+  gpsSourceRef.current = gpsSource;
 
   // Sound generator using Web Audio API
   const playBeep = (freq: number = 440, type: OscillatorType = "sine", duration: number = 0.15) => {
@@ -234,6 +237,28 @@ export default function DriverPage() {
     };
   }, [router]);
 
+  // Guaranteed unmount cleanup for interval timers, watchPosition, websocket, and wakelock
+  useEffect(() => {
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      if (watchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+    };
+  }, []);
+
   const startTrip = async () => {
     playBeep(659, "triangle", 0.25);
     setTripActive(true);
@@ -256,28 +281,27 @@ export default function DriverPage() {
       console.warn("Immediate trip start sync note:", e);
     }
 
-    const host = window.location.hostname || "localhost";
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const tokenParam = encodeURIComponent(driverToken || "demo-driver-token");
-    const wsUrl = `${protocol}//${host}:8000/ws/driver/${busId}?token=${tokenParam}`;
+    // Connect to local WebSocket backend if running locally; otherwise rely on Firebase Realtime Database
+    const wsUrl = getDriverWebSocketUrl(busId, driverToken || "demo-driver-token");
+    if (wsUrl) {
+      try {
+        const ws = new WebSocket(wsUrl);
+        wsRef.current = ws;
 
-    try {
-      const ws = new WebSocket(wsUrl);
-      wsRef.current = ws;
+        ws.onopen = () => {
+          setWsConnected(true);
+        };
 
-      ws.onopen = () => {
-        setWsConnected(true);
-      };
+        ws.onclose = () => {
+          setWsConnected(false);
+        };
 
-      ws.onclose = () => {
-        setWsConnected(false);
-      };
-
-      ws.onerror = () => {
-        setWsConnected(false);
-      };
-    } catch (e) {
-      // WS fallback
+        ws.onerror = () => {
+          setWsConnected(false);
+        };
+      } catch (e) {
+        // Fallback gracefully to Firebase RTDB
+      }
     }
 
     setWsConnected(true);
@@ -316,21 +340,44 @@ export default function DriverPage() {
             }
           },
           (err) => {
-            console.warn("Geolocation warning:", err.message);
+            console.warn("Geolocation warning (falling back to simulated route):", err.message);
+            setGpsSource("SIMULATED");
+            gpsSourceRef.current = "SIMULATED";
           },
           { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
         );
         watchIdRef.current = watchId;
       } catch (err) {
         console.warn("Geolocation watch error:", err);
+        setGpsSource("SIMULATED");
+        gpsSourceRef.current = "SIMULATED";
       }
+    } else {
+      setGpsSource("SIMULATED");
+      gpsSourceRef.current = "SIMULATED";
     }
 
-    // 3-second GPS transmission loop (Real Device Data Only)
+    // 3-second GPS transmission loop (Real Device GPS or Simulated Fallback)
     const interval = setInterval(async () => {
-      const lat = coordsRef.current.lat;
-      const lng = coordsRef.current.lng;
-      const spd = coordsRef.current.speed;
+      let lat = coordsRef.current.lat;
+      let lng = coordsRef.current.lng;
+      let spd = coordsRef.current.speed;
+
+      // Simulated route fallback when native geolocation is denied or unavailable
+      if (gpsSourceRef.current === "SIMULATED") {
+        const step = simStepRef.current;
+        const total = DEFAULT_STOPS.length;
+        const i1 = Math.floor(step) % total;
+        const i2 = (i1 + 1) % total;
+        const frac = step - Math.floor(step);
+        const s1 = DEFAULT_STOPS[i1];
+        const s2 = DEFAULT_STOPS[i2];
+        lat = s1.lat + frac * (s2.lat - s1.lat);
+        lng = s1.lng + frac * (s2.lng - s1.lng);
+        spd = 24.0;
+        simStepRef.current += 0.2;
+        setCurrentCoords({ lat, lng, speed: spd });
+      }
 
       // Check online connectivity
       const onlineNow = typeof navigator !== "undefined" ? navigator.onLine : true;

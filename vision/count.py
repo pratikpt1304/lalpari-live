@@ -20,6 +20,10 @@ DEFAULT_CAPACITY = 50
 
 
 def post_occupancy_update(host: str, bus_id: str, boarded: int, deboarded: int, occupancy_pct: float):
+    # Clamp occupancy to valid 0..100 range and ensure safe integer passenger counts
+    occupancy_pct = max(0.0, min(100.0, float(occupancy_pct)))
+    boarded = max(0, int(boarded))
+    deboarded = max(0, int(deboarded))
     crowd = "RED" if occupancy_pct > 80.0 else ("YELLOW" if occupancy_pct >= 50.0 else "GREEN")
     
     # 1. Local backend update (if running)
@@ -27,8 +31,8 @@ def post_occupancy_update(host: str, bus_id: str, boarded: int, deboarded: int, 
         url = f"http://{host}/api/occupancy"
         payload = {
             "bus_id": bus_id,
-            "boarded": int(boarded),
-            "deboarded": int(deboarded),
+            "boarded": boarded,
+            "deboarded": deboarded,
             "occupancy_pct": round(occupancy_pct, 1),
         }
         try:
@@ -40,8 +44,8 @@ def post_occupancy_update(host: str, bus_id: str, boarded: int, deboarded: int, 
     try:
         fb_url = f"https://lalpari-live-default-rtdb.firebaseio.com/transit_state/buses/{bus_id}.json"
         fb_payload = {
-            "boarded": int(boarded),
-            "deboarded": int(deboarded),
+            "boarded": boarded,
+            "deboarded": deboarded,
             "occupancy_pct": round(occupancy_pct, 1),
             "crowd_level": crowd,
             "last_update": int(time.time() * 1000),
@@ -269,7 +273,17 @@ def run_yolo_mode(
     print("=" * 60, flush=True)
 
     print("[Vision Service] Loading YOLOv8n model...", flush=True)
-    model = YOLO("yolov8n.pt")
+    model_path = "yolov8n.pt"
+    if not os.path.exists(model_path):
+        candidates = [
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "yolov8n.pt"),
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "yolov8n.pt"),
+        ]
+        for c in candidates:
+            if os.path.exists(c):
+                model_path = c
+                break
+    model = YOLO(model_path)
 
     cap = cv2.VideoCapture(int(video_source) if video_source.isdigit() else video_source)
     if not cap.isOpened():
@@ -280,12 +294,13 @@ def run_yolo_mode(
     track_history: Dict[int, float] = {}
     counted_ids: Set[int] = set()
 
-    boarded = 27  # start at 54% default baseline
+    safe_capacity = max(1, capacity)
+    boarded = min(safe_capacity, 27)  # start at 54% default baseline
     deboarded = 0
     tripwire_ratio = 0.55  # horizontal tripwire line at 55% of frame height
 
     last_post_time = 0.0
-    prev_occ_pct = round((boarded / capacity) * 100.0, 1)
+    prev_occ_pct = round((boarded / safe_capacity) * 100.0, 1)
 
     # Initial update
     post_occupancy_update(host, bus_id, boarded, deboarded, prev_occ_pct)
@@ -357,9 +372,9 @@ def run_yolo_mode(
 
                 track_history[track_id] = cy
 
-        # Calculate live occupancy percentage
-        net_passengers = max(0, boarded - deboarded)
-        occ_pct = round((net_passengers / capacity) * 100.0, 1)
+        # Calculate live occupancy percentage safely
+        net_passengers = max(0, min(safe_capacity, boarded - deboarded))
+        occ_pct = max(0.0, min(100.0, round((net_passengers / safe_capacity) * 100.0, 1)))
 
         # POST update if counts changed or periodically every 3 seconds
         now = time.time()
@@ -420,7 +435,7 @@ def main():
     parser.add_argument(
         "--fake",
         action="store_true",
-        help="Simulate passenger boarding and ramp occupancy 55% -> 88% over 30s",
+        help="Simulate passenger boarding and ramp occupancy 55%% -> 88%% over 30s",
     )
     parser.add_argument("--duration", type=float, default=30.0, help="Duration for fake ramp in seconds")
     parser.add_argument("--capacity", type=int, default=DEFAULT_CAPACITY, help="Bus passenger capacity")
@@ -431,6 +446,17 @@ def main():
         run_fake_mode(bus_id=args.bus_id, host=args.host, duration_sec=args.duration, capacity=args.capacity)
     else:
         video_src = "0" if args.webcam else args.video
+        if not args.webcam and not os.path.exists(video_src):
+            alt_paths = [
+                os.path.basename(video_src),
+                os.path.join("vision", os.path.basename(video_src)),
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), os.path.basename(video_src)),
+            ]
+            for alt in alt_paths:
+                if os.path.exists(alt):
+                    video_src = alt
+                    break
+
         if not args.webcam and not os.path.exists(video_src):
             print(f"[Vision Service] Notice: '{video_src}' not found.", flush=True)
             # Generate sample door video so real YOLO test works immediately
