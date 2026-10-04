@@ -560,8 +560,8 @@ export default function CommuterLivePage() {
 
         {/* VIEW 1: MAP VIEW */}
         {viewMode === "MAP" && (
-          <div className="bg-white rounded-3xl p-3 border-2 border-slate-200 shadow-xl overflow-hidden min-h-[420px] sm:min-h-[500px] flex flex-col">
-            <div className="flex-1 w-full rounded-2xl overflow-hidden border border-slate-200 min-h-[380px] relative">
+          <div className="bg-white rounded-3xl p-3 sm:p-4 border-2 border-slate-200 shadow-xl overflow-hidden flex flex-col">
+            <div className="w-full h-[460px] sm:h-[540px] rounded-2xl overflow-hidden border border-slate-200 relative bg-slate-100">
               <TransitMap
                 stops={stops}
                 buses={buses}
@@ -571,7 +571,7 @@ export default function CommuterLivePage() {
                 zoomLevel={13}
               />
             </div>
-            <div className="mt-2 text-center text-xs text-slate-500">
+            <div className="mt-2.5 text-center text-xs text-slate-500 font-medium">
               {isMr
                 ? "लालपरी बसचा आयकॉन थेट चालताना दिसेल. थांब्यावर क्लिक करून वेळ पाहू शकता."
                 : "The red LalPari bus icon moves in real time. Click any stop pin to view arrival time."}
