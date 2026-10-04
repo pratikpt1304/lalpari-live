@@ -222,17 +222,17 @@ export default function DepotDashboardPage() {
   const busList = Object.values(buses);
   const totalBuses = busList.length;
   const avgOccupancy = totalBuses > 0
-    ? Math.round(busList.reduce((acc, b) => acc + b.occupancy_pct, 0) / totalBuses)
+    ? Math.round(busList.reduce((acc, b) => acc + (b.occupancy_pct || 0), 0) / totalBuses)
     : 0;
-  const overloadedBuses = busList.filter((b) => b.occupancy_pct > 80);
+  const overloadedBuses = busList.filter((b) => (b.occupancy_pct || 0) > 80);
 
   const filteredBuses = busList.filter((b) => {
     const matchesSearch =
-      b.bus_id.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      b.route_name.toLowerCase().includes(searchFilter.toLowerCase());
+      (b.bus_id || "").toLowerCase().includes(searchFilter.toLowerCase()) ||
+      (b.route_name || "").toLowerCase().includes(searchFilter.toLowerCase());
     if (!matchesSearch) return false;
-    if (statusFilter === "OVERLOADED") return b.occupancy_pct > 80;
-    if (statusFilter === "NORMAL") return b.occupancy_pct <= 80;
+    if (statusFilter === "OVERLOADED") return (b.occupancy_pct || 0) > 80;
+    if (statusFilter === "NORMAL") return (b.occupancy_pct || 0) <= 80;
     return true;
   });
 

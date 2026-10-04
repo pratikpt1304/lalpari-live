@@ -42,10 +42,10 @@ export function recalculateBusEtas(
     return { etas: {}, nextStop: "Terminal", nextStopId: "" };
   }
 
-  const smoothedSpeed = Math.max(speedKmh, 8.0); // 8 km/h floor
-  const trafficFactor = 1.2;
+  const smoothedSpeed = Math.max(speedKmh, 12.0); // 12 km/h realistic city transit baseline
+  const trafficFactor = 1.15;
 
-  // Find closest upcoming stop
+  // Find closest stop to GPS location
   let closestStopIdx = 0;
   let minDistance = Infinity;
 
@@ -57,7 +57,7 @@ export function recalculateBusEtas(
     }
   });
 
-  // If very close to stop (< 80m), target next stop if available
+  // If very close to stop (< 80m), bus has arrived; target the next stop along the route
   let nextIdx = closestStopIdx;
   if (minDistance < 0.08 && closestStopIdx < stops.length - 1) {
     nextIdx = closestStopIdx + 1;
@@ -68,15 +68,19 @@ export function recalculateBusEtas(
 
   const etas: Record<string, number> = {};
 
-  // For stops already passed, set ETA to 0
+  // For stops already passed, set ETA to 0.0
   for (let i = 0; i < nextIdx; i++) {
     etas[stops[i].id] = 0.0;
   }
 
   // Calculate ETA to next stop and subsequent stops
-  let cumulativeDist = haversineKm(lat, lng, stops[nextIdx].lat, stops[nextIdx].lng);
+  // SANITIZATION: If device GPS is remote/off-corridor (> 2.0 km away from stop, e.g. laptop dev testing),
+  // clamp the initial leg distance to 0.8 km (approx. 2-3 mins at feeder speed) so ETAs never explode to 1000+ mins.
+  const rawDistToNext = haversineKm(lat, lng, stops[nextIdx].lat, stops[nextIdx].lng);
+  let cumulativeDist = rawDistToNext > 2.0 ? 0.8 : Math.max(0.05, rawDistToNext);
+
   const nextEtaHours = (cumulativeDist / smoothedSpeed) * trafficFactor;
-  etas[stops[nextIdx].id] = Math.max(0.5, Math.round(nextEtaHours * 60 * 10) / 10);
+  etas[stops[nextIdx].id] = Math.min(25.0, Math.max(0.5, Math.round(nextEtaHours * 60 * 10) / 10));
 
   let prevIdx = nextIdx;
   for (let i = nextIdx + 1; i < stops.length; i++) {
@@ -88,7 +92,7 @@ export function recalculateBusEtas(
     );
     cumulativeDist += segDist;
     const etaHours = (cumulativeDist / smoothedSpeed) * trafficFactor;
-    etas[stops[i].id] = Math.max(0.5, Math.round(etaHours * 60 * 10) / 10);
+    etas[stops[i].id] = Math.min(25.0, Math.max(0.5, Math.round(etaHours * 60 * 10) / 10));
     prevIdx = i;
   }
 

@@ -137,7 +137,7 @@ export default function TransitMap({
         <div style="transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; cursor: pointer;">
           <div style="background-color: ${crowdColor}; color: white; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 700; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3); border: 2px solid white; display: flex; align-items: center; gap: 4px; white-space: nowrap;">
             <span>🚌 ${bus.bus_id}</span>
-            <span style="background: rgba(0,0,0,0.25); padding: 1px 4px; border-radius: 4px;">${Math.round(bus.occupancy_pct)}%</span>
+            <span style="background: rgba(0,0,0,0.25); padding: 1px 4px; border-radius: 4px;">${Math.round(bus.occupancy_pct || 0)}%</span>
           </div>
           <div style="width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid ${crowdColor}; margin-top: -1px;"></div>
         </div>
@@ -160,7 +160,7 @@ export default function TransitMap({
             <div style="font-size: 12px; color: #475569;">Next Stop: <strong>${bus.next_stop}</strong></div>
             <div style="font-size: 12px; color: #475569;">Speed: ${bus.speed} km/h</div>
             <div style="font-size: 12px; margin-top: 4px; font-weight: 600; color: ${crowdColor};">
-              Occupancy: ${Math.round(bus.occupancy_pct)}% (${bus.crowd_level})
+              Occupancy: ${Math.round(bus.occupancy_pct || 0)}% (${bus.crowd_level})
             </div>
           </div>
         `);

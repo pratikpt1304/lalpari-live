@@ -130,16 +130,39 @@ export default function CommuterLivePage() {
   const selectedStop = stops.find((s) => s.id === selectedStopId) || stops[0];
   const busList = Object.values(buses);
   const activeBus = busList[0] || DEFAULT_BUSES["MH-17-4521"];
-  const etaMinutes = activeBus?.etas?.[selectedStopId] ?? 3;
-  const occupancy = Math.round(activeBus?.occupancy_pct ?? 45);
-  const crowdLevel = activeBus?.crowd_level || "GREEN";
   const isTripActive = Boolean(activeBus?.trip_active);
   const isMoving = isTripActive || (activeBus?.speed || 0) > 1.0;
+  const occupancy = Math.round(activeBus?.occupancy_pct ?? 45);
+  const crowdLevel = activeBus?.crowd_level || "GREEN";
+
+  // Stop progression & passed status
+  const busNextIdx = stops.findIndex((s) => s.id === activeBus?.next_stop_id);
+  const selectedIdx = stops.findIndex((s) => s.id === selectedStopId);
+  const isPassed = isTripActive && busNextIdx > 0 && selectedIdx !== -1 && selectedIdx < busNextIdx;
+  const isApproaching = activeBus?.next_stop_id === selectedStopId;
+
+  // Sanitized ETA (capped at 25.0 min for the 5.8 km Sangamner feeder corridor)
+  const rawEta = activeBus?.etas?.[selectedStopId];
+  const etaMinutes = isPassed
+    ? 0
+    : rawEta !== undefined && rawEta > 0
+    ? Math.min(25.0, Math.max(0.5, rawEta))
+    : isTripActive
+    ? 3.0
+    : 5.0;
 
   // Spoken Marathi / English Audio helper
   const handlePlayVoice = () => {
-    const minutes = Math.max(1, Math.round(etaMinutes));
     const stopTitle = formatStopName(selectedStop.id) || formatStopName(selectedStop.name);
+    if (isPassed) {
+      const speechText = isMr
+        ? `लक्ष द्या! बस क्रमांक ${activeBus.bus_id} ${stopTitle} थांब्यावरून पुढे निघून गेली आहे. कृपया पुढील फेरीची वाट पहा.`
+        : `Attention passengers. Bus ${activeBus.bus_id} has departed from ${stopTitle}. Please wait for the next service.`;
+      speakAnnouncement(speechText);
+      return;
+    }
+
+    const minutes = Math.max(1, Math.round(etaMinutes));
     const crowdWord = isMr
       ? crowdLevel === "GREEN"
         ? "जागा उपलब्ध आहे"
@@ -153,8 +176,8 @@ export default function CommuterLivePage() {
       : "fully packed";
 
     const speechText = isMr
-      ? `लक्ष द्या! संगमनेर ते अमृतवाहिनी कॉलेज लालपरी बस क्रमांक ${activeBus.bus_id}, ${minutes} मिनिटांत ${stopTitle} येथे पोहोचत आहे. गाडीत ${crowdWord}.`
-      : `Attention passengers. Bus ${activeBus.bus_id} is arriving at ${stopTitle} in ${minutes} minutes. Currently, ${crowdWord}.`;
+      ? `लक्ष द्या! संगमनेर ते अमृतवाहिनी कॉलेज लालपरी बस क्रमांक ${activeBus.bus_id}, ${minutes <= 1 ? "आताच" : `${minutes} मिनिटांत`} ${stopTitle} येथे पोहोचत आहे. गाडीत ${crowdWord}.`
+      : `Attention passengers. Bus ${activeBus.bus_id} is arriving at ${stopTitle} ${minutes <= 1 ? "now" : `in ${minutes} minutes`}. Currently, ${crowdWord}.`;
 
     speakAnnouncement(speechText);
   };
@@ -373,12 +396,25 @@ export default function CommuterLivePage() {
                     : `Arriving at ${formatStopName(selectedStop.id) || selectedStop.name}:`}
                 </span>
                 <div className="flex items-baseline md:justify-end gap-1.5 mt-0.5">
-                  <span className="text-3xl sm:text-4xl font-black text-emerald-600 font-mono tracking-tight">
-                    {etaMinutes <= 0.5 ? (isMr ? "आताच!" : "Now!") : `${etaMinutes.toFixed(1)}`}
-                  </span>
-                  <span className="text-sm font-bold text-emerald-600">
-                    {etaMinutes <= 0.5 ? "" : isMr ? "मिनिटात" : "mins"}
-                  </span>
+                  {isPassed ? (
+                    <div>
+                      <span className="text-xl sm:text-2xl font-black text-slate-500 block">
+                        {isMr ? "थांबा सुटला" : "Departed"}
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-400 block">
+                        {isMr ? "पुढील फेरीची वाट पहा" : "Wait for next trip"}
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="text-3xl sm:text-4xl font-black text-emerald-600 font-mono tracking-tight">
+                        {etaMinutes <= 0.8 ? (isMr ? "आताच!" : "Now!") : `${etaMinutes.toFixed(1)}`}
+                      </span>
+                      <span className="text-sm font-bold text-emerald-600">
+                        {etaMinutes <= 0.8 ? "" : isMr ? "मिनिटात" : "mins"}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -599,7 +635,7 @@ export default function CommuterLivePage() {
                         </span>
                       ) : stopEta !== undefined && stopEta > 0 ? (
                         <span className="text-xs font-bold font-mono text-blue-700">
-                          ~{stopEta.toFixed(1)} {isMr ? "मिनिटात" : "mins"}
+                          ~{Math.min(25.0, stopEta).toFixed(1)} {isMr ? "मिनिटात" : "mins"}
                         </span>
                       ) : (
                         <span className="text-xs text-slate-400">
