@@ -18,12 +18,8 @@ import {
   Fuel,
   HeartHandshake,
   CheckCircle2,
-  ExternalLink,
   Search,
   Navigation,
-  Sparkles,
-  Download,
-  Wifi,
 } from "lucide-react";
 import { useLanguage } from "../lib/LanguageContext";
 import { DEFAULT_STOPS, DEFAULT_BUSES, Stop, BusState } from "../config";
@@ -31,13 +27,12 @@ import { subscribeTransitState } from "../lib/firebaseTransit";
 
 export default function LandingPage() {
   const { t, language } = useLanguage();
-  const [badgeCycleIndex, setBadgeCycleIndex] = useState<number>(0);
+  const isMr = language === "mr";
 
-  // Real-time Transit Data from Firebase Cloud
+  const [badgeCycleIndex, setBadgeCycleIndex] = useState<number>(0);
   const [stops, setStops] = useState<Stop[]>(DEFAULT_STOPS);
   const [buses, setBuses] = useState<Record<string, BusState>>(DEFAULT_BUSES);
-  const [selectedStopId, setSelectedStopId] = useState<string>("stop_3"); // Akole Bypass default
-  const [pwaPromptAvailable, setPwaPromptAvailable] = useState<boolean>(false);
+  const [selectedStopId, setSelectedStopId] = useState<string>("STOP_3"); // Akole Bypass default
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   // Subscribe to Firebase RTDB for live updates on landing page
@@ -54,7 +49,6 @@ export default function LandingPage() {
     const handleBeforeInstall = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      setPwaPromptAvailable(true);
     };
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
     return () => window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
@@ -63,13 +57,13 @@ export default function LandingPage() {
   const handleInstallPwa = async () => {
     if (deferredPrompt) {
       deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice.outcome === "accepted") {
-        setPwaPromptAvailable(false);
-      }
       setDeferredPrompt(null);
     } else {
-      alert("To install on mobile:\n1. Tap your browser menu (⋮ or Share)\n2. Select 'Add to Home Screen'");
+      alert(
+        isMr
+          ? "मोबाईलवर सुरू करण्यासाठी:\n१. ब्राउझर मेनू (⋮ किंवा Share) वर टॅप करा\n२. 'Add to Home Screen' निवडा"
+          : "To install on your phone:\n1. Tap your browser menu (⋮ or Share)\n2. Select 'Add to Home Screen'"
+      );
     }
   };
 
@@ -88,7 +82,6 @@ export default function LandingPage() {
       pct: "38%",
       bg: "bg-emerald-50 text-emerald-800 border-emerald-300",
       dot: "bg-emerald-500",
-      iconColor: "text-emerald-600",
     },
     {
       level: "YELLOW",
@@ -96,7 +89,6 @@ export default function LandingPage() {
       pct: "66%",
       bg: "bg-amber-50 text-amber-800 border-amber-300",
       dot: "bg-amber-500",
-      iconColor: "text-amber-600",
     },
     {
       level: "RED",
@@ -104,7 +96,6 @@ export default function LandingPage() {
       pct: "88%",
       bg: "bg-red-50 text-red-800 border-red-300",
       dot: "bg-red-500",
-      iconColor: "text-red-600",
     },
   ];
 
@@ -126,16 +117,20 @@ export default function LandingPage() {
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="font-bold text-white tracking-wide">
-              महाराष्ट्र शासन &bull; महाराष्ट्र राज्य मार्ग परिवहन महामंडळ (MSRTC)
+              {isMr
+                ? "महाराष्ट्र शासन • महाराष्ट्र राज्य मार्ग परिवहन महामंडळ (MSRTC)"
+                : "Government of Maharashtra • Maharashtra State Road Transport Corporation (MSRTC)"}
             </span>
             <span className="text-slate-400 hidden md:inline">
-              &bull; संगमनेर आगार स्मार्ट ट्रान्सिट नेटवर्क (Corridor 1)
+              {isMr
+                ? "• संगमनेर आगार स्मार्ट ट्रान्सिट नेटवर्क"
+                : "• Sangamner Depot Smart Transit Network"}
             </span>
           </div>
           <div className="flex items-center gap-3 text-slate-300 font-mono text-[10px]">
             <span className="text-emerald-400 font-bold flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              थेट बस सेवा (LIVE BUS SERVICE)
+              {isMr ? "थेट बस सेवा" : "LIVE BUS SERVICE"}
             </span>
           </div>
         </div>
@@ -146,7 +141,6 @@ export default function LandingPage() {
 
       {/* 1. HERO SECTION */}
       <section className="relative overflow-hidden bg-white border-b border-slate-200/80 pt-8 pb-14 lg:py-20">
-        {/* Subtle decorative radial grid */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none opacity-60" />
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10 space-y-8">
@@ -156,7 +150,11 @@ export default function LandingPage() {
               {/* Civic Tagline Pill */}
               <div className="inline-flex items-center space-x-2 bg-red-50 border border-red-200/80 px-3.5 py-1 rounded-full text-xs font-bold text-[#E11D2A] shadow-sm">
                 <span className="w-2 h-2 rounded-full bg-[#E11D2A] animate-ping" />
-                <span>{t.hero_live_badge} &bull; MSRTC Sangamner Depot</span>
+                <span>
+                  {isMr
+                    ? "एस.टी. महामंडळ संगमनेर आगार • रूट १"
+                    : "MSRTC Sangamner ST Depot • Route 1"}
+                </span>
               </div>
 
               {/* Main Headline */}
@@ -180,25 +178,26 @@ export default function LandingPage() {
                   <ArrowRight className="w-4 h-4 shrink-0 ml-1" aria-hidden="true" />
                 </Link>
 
-                {/* Instant PWA Install Trigger / Instructions */}
+                {/* Instant PWA Install Trigger */}
                 <button
                   type="button"
                   onClick={handleInstallPwa}
                   className="inline-flex items-center justify-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm px-5 py-4 rounded-2xl shadow-md transition active:scale-95"
-                  title="Install LalPari Live on Smartphone"
                 >
                   <Smartphone className="w-4 h-4 text-emerald-400" />
-                  <span>Install Web App (PWA)</span>
+                  <span>{isMr ? "मोबाईल ॲप (PWA)" : "Install Web App (PWA)"}</span>
                 </button>
               </div>
 
               {/* Mini trust row */}
               <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500 font-medium">
                 <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> No login required for passengers
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                  {isMr ? "प्रवाशांसाठी कोणत्याही लॉगिनची गरज नाही" : "No login required for passengers"}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> Sub-second Cloud Mesh Sync
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                  {isMr ? "थेट अचूक बस ट्रॅकिंग" : "Real-time live bus tracking"}
                 </span>
               </div>
             </div>
@@ -214,17 +213,17 @@ export default function LandingPage() {
                     </div>
                     <div>
                       <span className="text-xs font-black text-slate-900 block leading-tight">
-                        Sangamner Live Corridor
+                        {isMr ? "संगमनेर थेट बस मार्ग" : "Sangamner Live Corridor"}
                       </span>
                       <span className="text-[10px] text-slate-500 font-medium">
-                        ST Stand ➔ AVCOE (6 Stops)
+                        {isMr ? "एस.टी. स्थानक ➔ अमृतवाहिनी (६ थांबे)" : "ST Stand ➔ AVCOE (6 Stops)"}
                       </span>
                     </div>
                   </div>
 
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping mr-1" />
-                    LIVE GPS
+                    {isMr ? "थेट स्थान" : "LIVE GPS"}
                   </span>
                 </div>
 
@@ -233,9 +232,11 @@ export default function LandingPage() {
                   <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                     <span className="flex items-center gap-1.5">
                       <Search className="w-3.5 h-3.5 text-[#E11D2A]" />
-                      <span>Check ETA at Your Stop:</span>
+                      <span>{isMr ? "तुमच्या थांब्यावरील वेळ तपासा:" : "Check ETA at Your Stop:"}</span>
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">Instant Calc</span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {isMr ? "थेट वेळ" : "Instant ETA"}
+                    </span>
                   </div>
 
                   {/* Dropdown for Stops */}
@@ -246,7 +247,7 @@ export default function LandingPage() {
                   >
                     {stops.map((stop) => (
                       <option key={stop.id} value={stop.id}>
-                        {stop.name} {t.stops?.[stop.id] ? `(${t.stops[stop.id]})` : ""}
+                        {isMr ? (t.stops?.[stop.id] || stop.name) : stop.name}
                       </option>
                     ))}
                   </select>
@@ -255,7 +256,7 @@ export default function LandingPage() {
                   <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
                     <div>
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                        Incoming Vehicle
+                        {isMr ? "येणारी बस" : "Incoming Vehicle"}
                       </span>
                       <span className="text-xs font-black text-slate-900 flex items-center gap-1">
                         <Bus className="w-3.5 h-3.5 text-red-600" />
@@ -265,17 +266,17 @@ export default function LandingPage() {
 
                     <div className="text-right">
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                        Estimated Arrival
+                        {isMr ? "अपेक्षित वेळ" : "Estimated Arrival"}
                       </span>
                       <span className="text-sm font-black text-blue-600 font-mono">
-                        {stopEtaMinutes.toFixed(1)} mins
+                        {stopEtaMinutes.toFixed(1)} {isMr ? "मिनिटात" : "mins"}
                       </span>
                     </div>
                   </div>
 
                   {/* Crowd Indicator Pill */}
                   <div className="flex items-center justify-between text-[11px] px-1 font-medium">
-                    <span className="text-slate-500">Passenger Density:</span>
+                    <span className="text-slate-500">{isMr ? "गाडीतील गर्दी:" : "Passenger Crowd:"}</span>
                     <span
                       className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${
                         isCrowded
@@ -283,7 +284,9 @@ export default function LandingPage() {
                           : "bg-emerald-100 text-emerald-700"
                       }`}
                     >
-                      {isCrowded ? "Overcrowded (Full)" : "Seats Available (Comfortable)"}
+                      {isCrowded
+                        ? isMr ? "गर्दी आहे (Full)" : "Overcrowded (Full)"
+                        : isMr ? "जागा उपलब्ध आहे" : "Seats Available"}
                     </span>
                   </div>
                 </div>
@@ -294,7 +297,7 @@ export default function LandingPage() {
                   className="w-full bg-[#E11D2A] hover:bg-[#c81925] text-white font-bold text-xs py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-md shadow-red-600/20"
                 >
                   <Navigation className="w-3.5 h-3.5" />
-                  <span>Open Full Corridor Radar on Map</span>
+                  <span>{isMr ? "नकाशावर थेट बस पहा" : "Open Full Route on Live Map"}</span>
                 </Link>
               </div>
             </div>
@@ -305,9 +308,13 @@ export default function LandingPage() {
             <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
               <span className="font-bold text-white flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-red-500" />
-                ROUTE 1 OFFICIAL CORRIDOR STOPS (संगमनेर आगार)
+                {isMr
+                  ? "रूट १ चे सर्व अधिकृत थांबे (संगमनेर आगार)"
+                  : "Route 1 Official Corridor Stops (Sangamner Depot)"}
               </span>
-              <span className="text-emerald-400 font-bold hidden sm:inline">6 STOPS MONITORED</span>
+              <span className="text-emerald-400 font-bold hidden sm:inline">
+                {isMr ? "६ थांबे" : "6 Stops"}
+              </span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
@@ -322,13 +329,13 @@ export default function LandingPage() {
                   }`}
                 >
                   <span className="text-[10px] font-mono text-slate-500 block mb-0.5">
-                    STOP 0{idx + 1}
+                    {isMr ? `थांबा ०${idx + 1}` : `STOP 0${idx + 1}`}
                   </span>
                   <span className="text-xs font-bold block leading-tight truncate">
-                    {stop.name}
+                    {isMr ? (t.stops?.[stop.id] || stop.name) : stop.name}
                   </span>
                   <span className="text-[10px] text-slate-400 block truncate">
-                    {t.stops?.[stop.id] || stop.name}
+                    {isMr ? stop.name : `Stop #${idx + 1}`}
                   </span>
                 </button>
               ))}
@@ -342,45 +349,65 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 block">२ बसेस</span>
-              <span className="text-xs font-bold text-emerald-600 block mt-0.5">मार्गावर सुरू (Live)</span>
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">
+                {isMr ? "२ बसेस" : "2 Buses"}
+              </span>
+              <span className="text-xs font-bold text-emerald-600 block mt-0.5">
+                {isMr ? "मार्गावर सुरू" : "Live on Route"}
+              </span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 block">थेट स्थान</span>
-              <span className="text-xs font-bold text-blue-600 block mt-0.5">लाईव्ह बस नकाशा</span>
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">
+                {isMr ? "थेट स्थान" : "Live Location"}
+              </span>
+              <span className="text-xs font-bold text-blue-600 block mt-0.5">
+                {isMr ? "लाईव्ह बस नकाशा" : "Live GPS Bus Map"}
+              </span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 block">गर्दीची माहिती</span>
-              <span className="text-xs font-bold text-indigo-600 block mt-0.5">जागा उपलब्ध आहे का</span>
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">
+                {isMr ? "गर्दीची माहिती" : "Crowd Status"}
+              </span>
+              <span className="text-xs font-bold text-indigo-600 block mt-0.5">
+                {isMr ? "जागा उपलब्ध आहे का" : "Seats Available Info"}
+              </span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 block">अचूक वेळ</span>
-              <span className="text-xs font-bold text-amber-600 block mt-0.5">थांब्यावर आगमन वेळ</span>
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">
+                {isMr ? "अचूक वेळ" : "Accurate Time"}
+              </span>
+              <span className="text-xs font-bold text-amber-600 block mt-0.5">
+                {isMr ? "थांब्यावर आगमन वेळ" : "Stop Arrival Time"}
+              </span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center col-span-2 sm:col-span-1">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 block">मोफत सेवा</span>
-              <span className="text-xs font-bold text-rose-600 block mt-0.5">कोणताही ॲप नको</span>
+              <span className="text-xl sm:text-2xl font-black text-slate-900 block">
+                {isMr ? "मोफत सेवा" : "Free Service"}
+              </span>
+              <span className="text-xs font-bold text-rose-600 block mt-0.5">
+                {isMr ? "कोणताही ॲप नको" : "No App Download"}
+              </span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. THE PROBLEM (3 cards) */}
+      {/* 3. THE PROBLEM */}
       <section className="py-14 lg:py-20 bg-slate-50 border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-bold tracking-wider text-[#E11D2A] uppercase">
-              The Reality of Semi-Urban Commuting
+              {isMr ? "ग्रामीण व निमशहरी प्रवासाचे वास्तव" : "Semi-Urban Commuting Bottlenecks"}
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] mt-1.5">
-              The 3 Major Bottlenecks on Rural Transit Corridors
+              {t.problem_title}
             </h2>
             <p className="text-slate-600 text-sm sm:text-base mt-2">
-              Every day, thousands of students and workers in towns like Sangamner face daily uncertainty.
+              {t.problem_subtitle}
             </p>
           </div>
 
@@ -391,10 +418,10 @@ export default function LandingPage() {
                 <Clock className="w-6 h-6" aria-hidden="true" />
               </div>
               <h3 className="text-lg font-bold text-[#0F172A] mb-2">
-                1. Blind Waiting
+                1. {t.problem_1_title}
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Commuters wait anxiously at bus stops with zero arrival information, unable to know whether the bus left 5 minutes ago or is delayed by 30 minutes.
+                {t.problem_1_desc}
               </p>
             </div>
 
@@ -404,10 +431,10 @@ export default function LandingPage() {
                 <Users className="w-6 h-6" aria-hidden="true" />
               </div>
               <h3 className="text-lg font-bold text-[#0F172A] mb-2">
-                2. Overcrowded Buses
+                2. {t.problem_2_title}
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Passengers board dangerously packed buses without prior knowledge, forcing students, women, and senior citizens into hazardous footboard travel.
+                {t.problem_2_desc}
               </p>
             </div>
 
@@ -417,100 +444,84 @@ export default function LandingPage() {
                 <AlertTriangle className="w-6 h-6" aria-hidden="true" />
               </div>
               <h3 className="text-lg font-bold text-[#0F172A] mb-2">
-                3. No Demand Data
+                3. {t.problem_3_title}
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Depot managers schedule routes blindly on static timetables without live passenger density telemetry, leading to mismatched frequency and wasted fuel.
+                {t.problem_3_desc}
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. HOW IT WORKS (Dark Navy Section for visual contrast) */}
+      {/* 4. HOW IT WORKS */}
       <section className="py-16 lg:py-24 bg-[#0F172A] text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-14">
             <span className="text-xs font-bold tracking-widest text-red-400 uppercase">
-              End-to-End Pipeline
+              {isMr ? "कार्यपद्धती" : "End-to-End Pipeline"}
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white mt-1.5">
-              How LalPari Live Works
+              {t.how_it_works_title}
             </h2>
             <p className="text-slate-300 text-sm sm:text-base mt-2">
-              Combining driver smartphone telemetry, door edge-vision AI, and an in-memory transit engine.
+              {t.how_it_works_subtitle}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Step 1 */}
-            <div className="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between relative group hover:border-slate-700 transition">
+            <div className="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between group hover:border-slate-700 transition">
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold">
-                    <Smartphone className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <span className="text-xs font-black text-slate-500">STEP 01</span>
+                <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center mb-4 font-bold">
+                  <Smartphone className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-bold text-white mb-1.5">
-                  Driver GPS Telemetry
+                  {t.step_1_title}
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  The driver taps Start Trip on any basic smartphone. High-accuracy GPS transmits to the server every 3 seconds.
+                  {t.step_1_desc}
                 </p>
               </div>
             </div>
 
-            {/* Step 2 */}
-            <div className="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between relative group hover:border-slate-700 transition">
+            <div className="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between group hover:border-slate-700 transition">
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center font-bold">
-                    <Video className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <span className="text-xs font-black text-slate-500">STEP 02</span>
+                <div className="w-10 h-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center mb-4 font-bold">
+                  <Video className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-bold text-white mb-1.5">
-                  Door Computer Vision
+                  {t.step_2_title}
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  A doorway camera powered by YOLOv8n + ByteTrack monitors virtual tripwire crossings, counting boarding vs deboarding.
+                  {t.step_2_desc}
                 </p>
               </div>
             </div>
 
-            {/* Step 3 */}
-            <div className="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between relative group hover:border-slate-700 transition">
+            <div className="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between group hover:border-slate-700 transition">
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-                    <Cpu className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <span className="text-xs font-black text-slate-500">STEP 03</span>
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4 font-bold">
+                  <Cpu className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-bold text-white mb-1.5">
-                  In-Memory State &amp; ETA
+                  {t.step_3_title}
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  FastAPI recalculates smoothed Haversine ETAs (with 8 km/h speed floor) and triggers depot alerts if capacity &gt; 80%.
+                  {t.step_3_desc}
                 </p>
               </div>
             </div>
 
-            {/* Step 4 */}
-            <div className="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between relative group hover:border-slate-700 transition">
+            <div className="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between group hover:border-slate-700 transition">
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
-                    <Radio className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <span className="text-xs font-black text-slate-500">STEP 04</span>
+                <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center mb-4 font-bold">
+                  <Radio className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-bold text-white mb-1.5">
-                  Instant WebSocket Push
+                  {t.step_4_title}
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Sub-second broadcasts stream live bus coordinates, arrival minutes, and color crowd badges to commuters and depots.
+                  {t.step_4_desc}
                 </p>
               </div>
             </div>
@@ -518,15 +529,15 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 5. THREE PORTALS (Clean operational cards) */}
+      {/* 5. THREE PORTALS */}
       <section className="py-14 lg:py-20 bg-white border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-bold tracking-wider text-[#E11D2A] uppercase">
-              Three Unified Portals
+              {isMr ? "एकत्रित प्रणाली" : "Integrated Transit Ecosystem"}
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] mt-1.5">
-              One Cohesive Platform for All Stakeholders
+              {t.portal_title}
             </h2>
           </div>
 
@@ -540,20 +551,15 @@ export default function LandingPage() {
                 <div className="w-12 h-12 rounded-2xl bg-red-100 text-[#E11D2A] flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
                   <Bus className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-[#0F172A] group-hover:text-[#E11D2A] transition-colors">
-                    Commuter Radar
-                  </h3>
-                  <span className="text-[10px] bg-red-100 text-[#E11D2A] font-bold px-2.5 py-0.5 rounded-full">
-                    Public PWA
-                  </span>
-                </div>
+                <h3 className="text-lg font-bold text-[#0F172A] group-hover:text-[#E11D2A] transition-colors">
+                  {t.portal_commuter_title}
+                </h3>
                 <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  See live buses, ETA and crowd levels. Mobile-first PWA with Leaflet OpenStreetMap, Marathi audio announcements, and instant stop selector.
+                  {t.portal_commuter_desc}
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center text-xs font-bold text-[#E11D2A]">
-                <span>Launch Commuter Portal</span>
+                <span>{isMr ? "प्रवासी रडार सुरू करा" : "Open Commuter Radar"}</span>
                 <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
               </div>
             </Link>
@@ -567,20 +573,15 @@ export default function LandingPage() {
                 <div className="w-12 h-12 rounded-2xl bg-blue-100 text-[#2563EB] flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
                   <Radio className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-[#0F172A] group-hover:text-[#2563EB] transition-colors">
-                    Driver Cockpit
-                  </h3>
-                  <span className="text-[10px] bg-blue-100 text-[#2563EB] font-bold px-2.5 py-0.5 rounded-full">
-                    Staff Portal
-                  </span>
-                </div>
+                <h3 className="text-lg font-bold text-[#0F172A] group-hover:text-[#2563EB] transition-colors">
+                  {t.portal_driver_title}
+                </h3>
                 <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  Start trip, keep screen awake with WakeLock, 120m automatic geofence arrivals, and emergency SOS distress broadcast.
+                  {t.portal_driver_desc}
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center text-xs font-bold text-[#2563EB]">
-                <span>Launch Driver Cockpit</span>
+                <span>{isMr ? "चालक कॉकपिट उघडा" : "Open Driver Cockpit"}</span>
                 <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
               </div>
             </Link>
@@ -594,20 +595,15 @@ export default function LandingPage() {
                 <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
                   <ShieldAlert className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-[#0F172A]">
-                    Depot Control Room
-                  </h3>
-                  <span className="text-[10px] bg-slate-200 text-slate-800 font-bold px-2.5 py-0.5 rounded-full">
-                    Depot Ops
-                  </span>
-                </div>
+                <h3 className="text-lg font-bold text-[#0F172A]">
+                  {t.portal_depot_title}
+                </h3>
                 <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  Monitor fleet density, receive real-time SOS distress alerts with GPS pinpoints, and 1-click extra feeder bus dispatch.
+                  {t.portal_depot_desc}
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center text-xs font-bold text-[#0F172A]">
-                <span>Launch Depot Console</span>
+                <span>{isMr ? "डेपो नियंत्रण कक्ष उघडा" : "Open Depot Console"}</span>
                 <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
               </div>
             </Link>
@@ -620,50 +616,50 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-8">
             <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-              Predictive Occupancy
+              {isMr ? "प्रवासी गर्दी अंदाज" : "Predictive Occupancy Signals"}
             </span>
             <h2 className="text-2xl font-black text-[#0F172A] mt-1">
-              Real-Time Crowd Badges
+              {t.badges_title}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1">
-              Visual comfort signals so commuters know whether to board or wait for the next bus.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* Green Badge */}
             <div className="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm flex flex-col items-center text-center">
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5 mb-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                GREEN &lt;50%
+                {isMr ? "हिरवा < ५०%" : "GREEN < 50%"}
               </span>
-              <h4 className="text-sm font-bold text-slate-900">Seats available</h4>
+              <h4 className="text-sm font-bold text-slate-900">
+                {isMr ? "जागा उपलब्ध" : "Seats Available"}
+              </h4>
               <p className="text-xs text-slate-500 mt-1">
-                Plenty of seats; highly comfortable boarding for all passengers.
+                {t.badge_green_desc}
               </p>
             </div>
 
-            {/* Yellow Badge */}
             <div className="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm flex flex-col items-center text-center">
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1.5 mb-2">
                 <span className="w-2 h-2 rounded-full bg-amber-500" />
-                YELLOW 50-80%
+                {isMr ? "पिवळा ५०-८०%" : "YELLOW 50-80%"}
               </span>
-              <h4 className="text-sm font-bold text-slate-900">Filling up</h4>
+              <h4 className="text-sm font-bold text-slate-900">
+                {isMr ? "मध्यम गर्दी" : "Filling Up"}
+              </h4>
               <p className="text-xs text-slate-500 mt-1">
-                Limited seating; standing room available in the central aisle.
+                {t.badge_yellow_desc}
               </p>
             </div>
 
-            {/* Red Badge */}
             <div className="bg-white rounded-2xl p-4 border border-red-200 shadow-sm flex flex-col items-center text-center">
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300 flex items-center gap-1.5 mb-2">
                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                RED &gt;80%
+                {isMr ? "लाल > ८०%" : "RED > 80%"}
               </span>
-              <h4 className="text-sm font-bold text-slate-900">Overcrowded</h4>
+              <h4 className="text-sm font-bold text-slate-900">
+                {isMr ? "अतिगर्दी / खचाखच" : "Overcrowded"}
+              </h4>
               <p className="text-xs text-slate-500 mt-1">
-                Heavy crowding; depot automatically alerted to dispatch feeder.
+                {t.badge_red_desc}
               </p>
             </div>
           </div>
@@ -677,17 +673,21 @@ export default function LandingPage() {
             <div className="flex items-center justify-center sm:justify-start space-x-2 text-white font-extrabold text-base mb-1">
               <span>LalPari<span className="text-[#E11D2A]">Live</span></span>
               <span className="text-slate-500 font-normal">&bull;</span>
-              <span className="text-xs text-slate-300 font-medium">Sangamner ST Division</span>
+              <span className="text-xs text-slate-300 font-medium">
+                {isMr ? "संगमनेर एसटी विभाग" : "Sangamner ST Division"}
+              </span>
             </div>
             <p className="text-xs text-slate-400">
-              महाराष्ट्र राज्य मार्ग परिवहन महामंडळ (MSRTC) &bull; Smart Mobility Pilot Network
+              {isMr
+                ? "महाराष्ट्र राज्य मार्ग परिवहन महामंडळ (MSRTC) • संगमनेर आगार स्मार्ट ट्रान्सिट"
+                : "Maharashtra State Road Transport Corporation (MSRTC) • Sangamner ST Depot"}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <span className="bg-emerald-950/80 text-emerald-400 border border-emerald-800/80 px-3 py-1 rounded-full text-[11px] font-mono font-bold flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-              Live Fleet Active
+              {isMr ? "थेट बस सेवा सुरू" : "Live Fleet Active"}
             </span>
           </div>
         </div>

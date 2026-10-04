@@ -20,7 +20,6 @@ import {
   ChevronRight,
   Compass,
   AlertTriangle,
-  RotateCw,
   Ticket,
 } from "lucide-react";
 import TopNav from "../../components/TopNav";
@@ -33,13 +32,17 @@ const TransitMap = dynamic(() => import("../../components/TransitMap"), {
   loading: () => (
     <div className="w-full h-full min-h-[360px] bg-slate-900 rounded-2xl flex flex-col items-center justify-center text-slate-400 p-6 border border-slate-800">
       <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin mb-3" />
-      <span className="text-sm font-bold text-slate-200">नकाशा लोड होत आहे... (Loading Map)</span>
+      <span className="text-sm font-bold text-slate-200">
+        Loading Map / नकाशा लोड होत आहे...
+      </span>
     </div>
   ),
 });
 
 export default function CommuterLivePage() {
   const { t, language, formatStopName, isSpeaking, speakAnnouncement } = useLanguage();
+  const isMr = language === "mr";
+
   const [stops, setStops] = useState<Stop[]>(DEFAULT_STOPS);
   const [buses, setBuses] = useState<Record<string, BusState>>(DEFAULT_BUSES);
   const [selectedStopId, setSelectedStopId] = useState<string>("STOP_2"); // Default: Delhi Naka
@@ -77,7 +80,7 @@ export default function CommuterLivePage() {
   // 1-Tap Find Nearest Stop
   const handleFindNearestStop = () => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      alert("तुमच्या मोबाईलमध्ये GPS सपोर्ट नाही.");
+      alert(isMr ? "तुमच्या मोबाईलमध्ये GPS सपोर्ट नाही." : "GPS location is not supported by your browser.");
       return;
     }
 
@@ -100,18 +103,17 @@ export default function CommuterLivePage() {
 
         if (closestStop) {
           setSelectedStopId(closestStop.id);
-          const stopTitle = formatStopName(closestStop.name);
-          const notice =
-            language === "mr"
-              ? `तुमच्या सर्वात जवळचा थांबा: ${stopTitle} (${minDistance}m)`
-              : `Nearest Stop: ${closestStop.name} (${minDistance}m away)`;
+          const stopTitle = formatStopName(closestStop.id) || formatStopName(closestStop.name);
+          const notice = isMr
+            ? `तुमच्या सर्वात जवळचा थांबा: ${stopTitle} (${minDistance} मीटर)`
+            : `Nearest stop: ${stopTitle} (~${minDistance}m away)`;
           setNearestNotice(notice);
 
           // Audio spoken feedback
           speakAnnouncement(
-            language === "mr"
+            isMr
               ? `तुमच्या सर्वात जवळचा थांबा ${stopTitle} निवडला आहे.`
-              : `Selected nearest stop: ${closestStop.name}.`
+              : `Nearest bus stop selected: ${stopTitle}.`
           );
 
           setTimeout(() => setNearestNotice(null), 5000);
@@ -119,7 +121,7 @@ export default function CommuterLivePage() {
       },
       () => {
         setDetectingGps(false);
-        alert("कृपया लोकेशन / GPS सुरू करा.");
+        alert(isMr ? "कृपया लोकेशन / GPS परवानगी सुरू करा." : "Please enable GPS/Location permissions.");
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
@@ -132,21 +134,25 @@ export default function CommuterLivePage() {
   const occupancy = Math.round(activeBus?.occupancy_pct ?? 45);
   const crowdLevel = activeBus?.crowd_level || "GREEN";
 
-  // Spoken Marathi Audio helper
+  // Spoken Marathi / English Audio helper
   const handlePlayVoice = () => {
     const minutes = Math.max(1, Math.round(etaMinutes));
-    const stopTitle = formatStopName(selectedStop.name);
-    const crowdWord =
-      crowdLevel === "GREEN"
+    const stopTitle = formatStopName(selectedStop.id) || formatStopName(selectedStop.name);
+    const crowdWord = isMr
+      ? crowdLevel === "GREEN"
         ? "जागा उपलब्ध आहे"
         : crowdLevel === "YELLOW"
         ? "मध्यम गर्दी आहे"
-        : "गाडी पूर्ण भरली आहे";
+        : "गाडी पूर्ण भरली आहे"
+      : crowdLevel === "GREEN"
+      ? "seats are available"
+      : crowdLevel === "YELLOW"
+      ? "moderately crowded"
+      : "fully packed";
 
-    const speechText =
-      language === "mr"
-        ? `लक्ष द्या! संगमनेर ते अमृतवाहिनी कॉलेज लालपरी बस क्रमांक ${activeBus.bus_id}, ${minutes} मिनिटांत ${stopTitle} येथे पोहोचत आहे. गाडीत ${crowdWord}.`
-        : `Attention passengers. Bus ${activeBus.bus_id} is arriving at ${selectedStop.name} in ${minutes} minutes. ${crowdWord}.`;
+    const speechText = isMr
+      ? `लक्ष द्या! संगमनेर ते अमृतवाहिनी कॉलेज लालपरी बस क्रमांक ${activeBus.bus_id}, ${minutes} मिनिटांत ${stopTitle} येथे पोहोचत आहे. गाडीत ${crowdWord}.`
+      : `Attention passengers. Bus ${activeBus.bus_id} is arriving at ${stopTitle} in ${minutes} minutes. Currently, ${crowdWord}.`;
 
     speakAnnouncement(speechText);
   };
@@ -168,7 +174,7 @@ export default function CommuterLivePage() {
             <Link
               href="/"
               className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 transition border border-slate-800 shrink-0"
-              title="मागे जा (Home)"
+              title={isMr ? "मुख्यपृष्ठ (Home)" : "Back to Home"}
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
@@ -176,11 +182,15 @@ export default function CommuterLivePage() {
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
                 <h1 className="text-base sm:text-lg font-black text-white">
-                  संगमनेर ⇄ अमृतवाहिनी कॉलेज (रूट १)
+                  {isMr
+                    ? "संगमनेर ⇄ अमृतवाहिनी कॉलेज (रूट १)"
+                    : "Sangamner ST Stand ⇄ Amrutvahini College (Route 1)"}
                 </h1>
               </div>
               <span className="text-xs text-slate-400">
-                LalPari MSRTC &bull; संगमनेर एसटी आगार &bull; ६ थांबे
+                {isMr
+                  ? "लालपरी एसटी महामंडळ • संगमनेर एसटी आगार • ६ थांबे"
+                  : "LalPari MSRTC • Sangamner ST Depot • 6 Stops Corridor"}
               </span>
             </div>
           </div>
@@ -196,7 +206,7 @@ export default function CommuterLivePage() {
                   : "text-slate-400 hover:text-white"
               }`}
             >
-              ➡️ कॉलेजकडे (To AVCOE)
+              {isMr ? "➡️ कॉलेजकडे" : "➡️ Towards College"}
             </button>
             <button
               type="button"
@@ -207,7 +217,7 @@ export default function CommuterLivePage() {
                   : "text-slate-400 hover:text-white"
               }`}
             >
-              ⬅️ स्टँडकडे (To ST Stand)
+              {isMr ? "⬅️ स्टँडकडे" : "⬅️ Towards ST Stand"}
             </button>
           </div>
         </div>
@@ -227,7 +237,7 @@ export default function CommuterLivePage() {
               onClick={() => setNearestNotice(null)}
               className="text-[11px] underline opacity-90 hover:opacity-100"
             >
-              ठीक आहे
+              {isMr ? "ठीक आहे" : "Dismiss"}
             </button>
           </div>
         )}
@@ -238,20 +248,20 @@ export default function CommuterLivePage() {
             <AlertTriangle className="w-5 h-5 shrink-0 text-amber-200" />
             <div>
               <span className="block font-black text-amber-100 uppercase text-[10px]">
-                वाहतूक सूचना (Traffic Notice)
+                {isMr ? "वाहतूक सूचना" : "Traffic / Delay Alert"}
               </span>
               <span>{corridorAlerts[0].message}</span>
             </div>
           </div>
         )}
 
-        {/* 1. MAIN LIVE BUS STATUS CARD (Simple & Logical) */}
+        {/* 1. MAIN LIVE BUS STATUS CARD */}
         <div className="bg-slate-900 rounded-3xl p-4 sm:p-6 border-2 border-slate-800 shadow-2xl space-y-4">
           {/* Top row: Select Your Stop + GPS Auto-detect */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-800">
             <div className="flex-1">
               <label htmlFor="commuter-stop-select" className="text-xs font-bold text-slate-400 uppercase tracking-wide block mb-1.5">
-                तुम्ही कोणत्या थांब्यावर उभे आहात? (Choose Your Stop)
+                {isMr ? "तुम्ही कोणत्या थांब्यावर उभे आहात?" : "Which bus stop are you waiting at?"}
               </label>
               <div className="relative">
                 <select
@@ -262,7 +272,7 @@ export default function CommuterLivePage() {
                 >
                   {orderedStops.map((stop) => (
                     <option key={stop.id} value={stop.id} className="bg-slate-900 text-white py-1">
-                      {stop.sequence}. {formatStopName(stop.name)}
+                      {stop.sequence}. {formatStopName(stop.id) || stop.name}
                     </option>
                   ))}
                 </select>
@@ -278,7 +288,11 @@ export default function CommuterLivePage() {
                 className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs sm:text-sm px-4 py-3 rounded-2xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/50 border border-emerald-400/40"
               >
                 <Locate className={`w-4 h-4 ${detectingGps ? "animate-spin text-white" : ""}`} />
-                <span>{detectingGps ? "शोधत आहे..." : "माझ्या जवळचा थांबा (Nearest Stop)"}</span>
+                <span>
+                  {detectingGps
+                    ? isMr ? "शोधत आहे..." : "Locating..."
+                    : isMr ? "माझ्या जवळचा थांबा" : "Find Nearest Stop"}
+                </span>
               </button>
             </div>
           </div>
@@ -294,14 +308,20 @@ export default function CommuterLivePage() {
                 <div className="flex items-center gap-2">
                   <span className="text-xl font-black text-white">{activeBus.bus_id}</span>
                   <span className="text-xs bg-red-600/30 text-red-300 font-bold px-2 py-0.5 rounded-full border border-red-500/40">
-                    लालपरी
+                    {isMr ? "लालपरी" : "Lal Pari"}
                   </span>
                 </div>
                 <span className="text-xs text-slate-400 block mt-0.5">
-                  पुढील थांबा: <strong className="text-slate-200">{formatStopName(activeBus.next_stop)}</strong>
+                  {isMr ? "पुढील थांबा: " : "Next Stop: "}
+                  <strong className="text-slate-200">
+                    {formatStopName(activeBus.next_stop_id) || formatStopName(activeBus.next_stop)}
+                  </strong>
                 </span>
                 <span className="text-xs text-slate-400 block">
-                  वेग: <strong className="text-blue-400">{activeBus.speed} किमी/तास</strong>
+                  {isMr ? "वेग: " : "Speed: "}
+                  <strong className="text-blue-400">
+                    {activeBus.speed} {isMr ? "किमी/तास" : "km/h"}
+                  </strong>
                 </span>
               </div>
             </div>
@@ -310,19 +330,21 @@ export default function CommuterLivePage() {
             <div className="flex items-center justify-between md:justify-end gap-5 pt-2 md:pt-0 border-t md:border-t-0 border-slate-800">
               <div className="text-left md:text-right">
                 <span className="text-xs font-bold text-slate-400 block">
-                  {formatStopName(selectedStop.name)} येथे आगमन:
+                  {isMr
+                    ? `${formatStopName(selectedStop.id) || selectedStop.name} येथे आगमन:`
+                    : `Arriving at ${formatStopName(selectedStop.id) || selectedStop.name}:`}
                 </span>
                 <div className="flex items-baseline md:justify-end gap-1.5 mt-0.5">
                   <span className="text-3xl sm:text-4xl font-black text-emerald-400 font-mono tracking-tight">
-                    {etaMinutes <= 0.5 ? "आताच!" : `${etaMinutes.toFixed(1)}`}
+                    {etaMinutes <= 0.5 ? (isMr ? "आताच!" : "Now!") : `${etaMinutes.toFixed(1)}`}
                   </span>
                   <span className="text-sm font-bold text-emerald-400">
-                    {etaMinutes <= 0.5 ? "" : "मिनिटात (mins)"}
+                    {etaMinutes <= 0.5 ? "" : isMr ? "मिनिटात" : "mins"}
                   </span>
                 </div>
               </div>
 
-              {/* 1-Tap Marathi Spoken Announcement */}
+              {/* 1-Tap Voice Announcement */}
               <button
                 type="button"
                 onClick={handlePlayVoice}
@@ -331,10 +353,12 @@ export default function CommuterLivePage() {
                     ? "bg-amber-500 text-slate-950 animate-pulse shadow-lg"
                     : "bg-red-600 hover:bg-red-500 text-white active:scale-95 shadow-lg shadow-red-950/60"
                 }`}
-                title="मराठीत ऐका"
+                title={isMr ? "ध्वनी सूचना ऐका" : "Listen to audio arrival announcement"}
               >
                 <Volume2 className={`w-5 h-5 ${isSpeaking ? "animate-spin" : ""}`} />
-                <span className="text-[11px] font-black">{isSpeaking ? "ऐकत आहे..." : "ऐका (Voice)"}</span>
+                <span className="text-[11px] font-black">
+                  {isSpeaking ? (isMr ? "ऐकत आहे..." : "Speaking...") : isMr ? "ऐका 🔊" : "Listen 🔊"}
+                </span>
               </button>
             </div>
           </div>
@@ -355,7 +379,9 @@ export default function CommuterLivePage() {
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">गाडीत गर्दी (Crowd)</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                  {isMr ? "गाडीत गर्दी" : "Crowd Level"}
+                </span>
                 <span
                   className={`text-xs font-black ${
                     crowdLevel === "GREEN"
@@ -365,14 +391,22 @@ export default function CommuterLivePage() {
                       : "text-red-400"
                   }`}
                 >
-                  {crowdLevel === "GREEN"
-                    ? "जागा उपलब्ध (Seats Available)"
+                  {isMr
+                    ? crowdLevel === "GREEN"
+                      ? "जागा उपलब्ध आहे"
+                      : crowdLevel === "YELLOW"
+                      ? "मध्यम गर्दी आहे"
+                      : "गाडी पूर्ण भरली आहे"
+                    : crowdLevel === "GREEN"
+                    ? "Seats Available"
                     : crowdLevel === "YELLOW"
-                    ? "मध्यम गर्दी (Moderate)"
-                    : "पूर्ण भरली (Full)"}
+                    ? "Moderately Packed"
+                    : "Fully Packed"}
                 </span>
                 <span className="text-[10px] text-slate-500 block">
-                  {activeBus.boarded} प्रवासी / {activeBus.capacity} क्षमता
+                  {isMr
+                    ? `${activeBus.boarded} प्रवासी / ${activeBus.capacity} क्षमता`
+                    : `${activeBus.boarded} on board / ${activeBus.capacity} capacity`}
                 </span>
               </div>
             </div>
@@ -383,9 +417,15 @@ export default function CommuterLivePage() {
                 <Ticket className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">अंदाजे भाडे (Fare)</span>
-                <span className="text-sm font-black text-white">₹१० (विद्यार्थी पास ग्राह्य)</span>
-                <span className="text-[10px] text-slate-500 block">कॅश किंवा UPI ने द्या</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                  {isMr ? "अंदाजे भाडे" : "Ticket Fare"}
+                </span>
+                <span className="text-sm font-black text-white">
+                  {isMr ? "₹१० (विद्यार्थी पास ग्राह्य)" : "₹10 (Student Pass Valid)"}
+                </span>
+                <span className="text-[10px] text-slate-500 block">
+                  {isMr ? "कॅश किंवा UPI ने द्या" : "Pay via Cash or UPI"}
+                </span>
               </div>
             </div>
 
@@ -395,12 +435,16 @@ export default function CommuterLivePage() {
                 <Compass className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">थेट स्थिती (Status)</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                  {isMr ? "थेट स्थिती" : "Status"}
+                </span>
                 <span className="text-xs font-black text-emerald-400 flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                  मार्ग सुरू आहे (Live)
+                  {isMr ? "मार्ग सुरू आहे" : "Bus In Transit"}
                 </span>
-                <span className="text-[10px] text-slate-500 block">संगमनेर आगार नियंत्रण कक्ष</span>
+                <span className="text-[10px] text-slate-500 block">
+                  {isMr ? "संगमनेर आगार नियंत्रण" : "Sangamner ST Depot"}
+                </span>
               </div>
             </div>
           </div>
@@ -409,7 +453,7 @@ export default function CommuterLivePage() {
         {/* 2. VIEW SWITCHER: MAP vs STOPS LIST */}
         <div className="flex items-center justify-between bg-slate-900 p-2 rounded-2xl border border-slate-800">
           <span className="text-xs font-bold text-slate-300 ml-2">
-            बस कोठे पोहोचली आहे? (Where is the Bus?)
+            {isMr ? "बस कोठे पोहोचली आहे?" : "Where is the bus right now?"}
           </span>
 
           <div className="flex items-center gap-1.5">
@@ -423,7 +467,7 @@ export default function CommuterLivePage() {
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
-              <span>नकाशा (Map)</span>
+              <span>{isMr ? "नकाशा" : "Live Map"}</span>
             </button>
             <button
               type="button"
@@ -435,7 +479,7 @@ export default function CommuterLivePage() {
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>थांब्यांची यादी (Stops List)</span>
+              <span>{isMr ? "थांब्यांची यादी" : "Stops Schedule"}</span>
             </button>
           </div>
         </div>
@@ -454,16 +498,20 @@ export default function CommuterLivePage() {
               />
             </div>
             <div className="mt-2 text-center text-xs text-slate-400">
-              लालपरी बसचा आयकॉन थेट चालताना दिसेल. थांब्यावर क्लिक करून वेळ पाहू शकता.
+              {isMr
+                ? "लालपरी बसचा आयकॉन थेट चालताना दिसेल. थांब्यावर क्लिक करून वेळ पाहू शकता."
+                : "The red LalPari bus icon moves in real time. Click any stop pin to view arrival time."}
             </div>
           </div>
         )}
 
-        {/* VIEW 2: STOPS LIST (Where is my train style) */}
+        {/* VIEW 2: STOPS LIST */}
         {viewMode === "TIMELINE" && (
           <div className="bg-slate-900 rounded-3xl p-4 sm:p-6 border border-slate-800 shadow-xl space-y-3">
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-              संगमनेर ते अमृतवाहिनी कॉलेज — सर्व ६ थांबे
+              {isMr
+                ? "संगमनेर ते अमृतवाहिनी कॉलेज — सर्व ६ थांबे"
+                : "Sangamner ST Stand to Amrutvahini College — 6 Corridor Stops"}
             </div>
 
             <div className="space-y-2">
@@ -496,8 +544,12 @@ export default function CommuterLivePage() {
                         {idx + 1}
                       </div>
                       <div>
-                        <span className="text-sm font-bold block">{formatStopName(stop.name)}</span>
-                        <span className="text-[11px] text-slate-400">{stop.name}</span>
+                        <span className="text-sm font-bold block">
+                          {formatStopName(stop.id) || stop.name}
+                        </span>
+                        <span className="text-[11px] text-slate-400">
+                          {isMr ? stop.name : `Stop #${idx + 1}`}
+                        </span>
                       </div>
                     </div>
 
@@ -505,14 +557,16 @@ export default function CommuterLivePage() {
                       {isBusApproachingThis ? (
                         <span className="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1">
                           <Bus className="w-3.5 h-3.5" />
-                          गाडी येथे येत आहे
+                          {isMr ? "गाडी येथे येत आहे" : "Approaching Stop"}
                         </span>
                       ) : stopEta !== undefined && stopEta > 0 ? (
                         <span className="text-xs font-bold font-mono text-blue-400">
-                          ~{stopEta.toFixed(1)} मिनिटात
+                          ~{stopEta.toFixed(1)} {isMr ? "मिनिटात" : "mins"}
                         </span>
                       ) : (
-                        <span className="text-xs text-slate-500">थांबा सुटला</span>
+                        <span className="text-xs text-slate-500">
+                          {isMr ? "थांबा सुटला" : "Passed"}
+                        </span>
                       )}
                     </div>
                   </button>
