@@ -28,6 +28,8 @@ import {
   Stethoscope,
   X,
   SunMedium,
+  Compass,
+  Users,
 } from "lucide-react";
 import TopNav from "../../components/TopNav";
 import {
@@ -37,6 +39,8 @@ import {
   broadcastEmergencySos,
   setDriverTripState,
   advanceBusToStop,
+  updateDriverOccupancy,
+  subscribeTransitState,
 } from "../../lib/firebaseTransit";
 import { DEFAULT_STOPS, getDriverWebSocketUrl } from "../../config";
 
@@ -59,11 +63,15 @@ export default function DriverPage() {
   });
   const [pingsSent, setPingsSent] = useState<number>(0);
   const [lastPingTime, setLastPingTime] = useState<string>("--:--:--");
-  const [gpsSource, setGpsSource] = useState<"DEVICE_GPS" | "SIMULATED">("DEVICE_GPS");
+  const [gpsSource, setGpsSource] = useState<"DEVICE_GPS" | "SIMULATED">("SIMULATED");
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [tripStartTime, setTripStartTime] = useState<Date | null>(null);
   const [soundEffects, setSoundEffects] = useState<boolean>(true);
   const [quickAlertMessage, setQuickAlertMessage] = useState<string | null>(null);
+
+  // Conductor Passenger Occupancy State
+  const [driverOccupancy, setDriverOccupancy] = useState<number>(64);
+  const [occupancyNotice, setOccupancyNotice] = useState<string | null>(null);
 
   // Real-world production states
   const [isOnline, setIsOnline] = useState<boolean>(true);
@@ -237,6 +245,17 @@ export default function DriverPage() {
     };
   }, [router]);
 
+  // Keep driver occupancy in sync with Firebase RTDB
+  useEffect(() => {
+    const unsubscribe = subscribeTransitState((snapshot) => {
+      const b = snapshot.buses?.[busId];
+      if (b && typeof b.occupancy_pct === "number") {
+        setDriverOccupancy(Math.round(b.occupancy_pct));
+      }
+    });
+    return () => unsubscribe();
+  }, [busId]);
+
   // Guaranteed unmount cleanup for interval timers, watchPosition, websocket, and wakelock
   useEffect(() => {
     return () => {
@@ -259,6 +278,89 @@ export default function DriverPage() {
     };
   }, []);
 
+  const toggleGpsMode = (mode: "DEVICE_GPS" | "SIMULATED") => {
+    setGpsSource(mode);
+    gpsSourceRef.current = mode;
+    playBeep(mode === "SIMULATED" ? 523 : 659, "sine", 0.12);
+    if (mode === "SIMULATED") {
+      if (watchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+      setGpsAccuracy(null);
+    } else if (tripActive) {
+      startDeviceGpsWatch();
+    }
+  };
+
+  const startDeviceGpsWatch = () => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setGpsSource("SIMULATED");
+      gpsSourceRef.current = "SIMULATED";
+      return;
+    }
+    try {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+      const watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (gpsSourceRef.current !== "DEVICE_GPS") return;
+          const rawSpeed = pos.coords.speed;
+          const speedKmh = rawSpeed !== null && rawSpeed !== undefined && !isNaN(rawSpeed) ? Math.max(0, Math.round(rawSpeed * 3.6)) : 0;
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+
+          setCurrentCoords({
+            lat,
+            lng,
+            speed: speedKmh,
+          });
+          if (pos.coords.accuracy) {
+            setGpsAccuracy(Math.round(pos.coords.accuracy));
+          }
+
+          const geofence = checkGeofence(lat, lng, DEFAULT_STOPS);
+          if (geofence.insideGeofence && geofence.stop) {
+            if (lastGeofenceStopRef.current !== geofence.stop.id) {
+              lastGeofenceStopRef.current = geofence.stop.id;
+              setGeofenceAlert({ name: geofence.stop.name, dist: geofence.distanceMeters });
+              playBeep(880, "sine", 0.18);
+              setTimeout(() => playBeep(1174, "triangle", 0.35), 200);
+            }
+          } else {
+            lastGeofenceStopRef.current = null;
+          }
+        },
+        (err) => {
+          console.warn("Geolocation warning, falling back to simulated corridor:", err.message);
+          setGpsSource("SIMULATED");
+          gpsSourceRef.current = "SIMULATED";
+        },
+        { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
+      );
+      watchIdRef.current = watchId;
+    } catch (err) {
+      setGpsSource("SIMULATED");
+      gpsSourceRef.current = "SIMULATED";
+    }
+  };
+
+  const handleSetOccupancy = async (newPct: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(newPct)));
+    setDriverOccupancy(clamped);
+    playBeep(clamped > 80 ? 220 : 587, "sine", 0.15);
+    const badge = clamped < 50 ? "GREEN" : clamped <= 80 ? "YELLOW" : "RED";
+    setOccupancyNotice(`Occupancy: ${clamped}% (${Math.round((clamped / 100) * 50)}/50) • Crowd: ${badge}`);
+    try {
+      await updateDriverOccupancy(busId, clamped);
+    } catch (e) {
+      console.warn("Occupancy update warning:", e);
+    }
+    setTimeout(() => setOccupancyNotice(null), 3500);
+  };
+
   const startTrip = async () => {
     playBeep(659, "triangle", 0.25);
     setTripActive(true);
@@ -266,6 +368,17 @@ export default function DriverPage() {
 
     // Acquire Screen WakeLock
     await requestWakeLock();
+
+    // In SIMULATED mode, start from the active stop or beginning
+    if (gpsSourceRef.current === "SIMULATED") {
+      const startStop = DEFAULT_STOPS[Math.floor(simStepRef.current) % DEFAULT_STOPS.length];
+      coordsRef.current = {
+        lat: startStop.lat,
+        lng: startStop.lng,
+        speed: 26.0,
+      };
+      setCurrentCoords(coordsRef.current);
+    }
 
     // IMMEDIATE Firebase Cloud Sync so Commuters & Depot see it the exact second button is pressed!
     try {
@@ -306,77 +419,44 @@ export default function DriverPage() {
 
     setWsConnected(true);
 
-    // Geolocation API (Native High-Accuracy Device GPS)
-    if (typeof navigator !== "undefined" && "geolocation" in navigator) {
-      try {
-        const watchId = navigator.geolocation.watchPosition(
-          (pos) => {
-            const rawSpeed = pos.coords.speed;
-            const speedKmh = rawSpeed !== null && rawSpeed !== undefined && !isNaN(rawSpeed) ? Math.max(0, Math.round(rawSpeed * 3.6)) : 0;
-            const lat = pos.coords.latitude;
-            const lng = pos.coords.longitude;
-
-            setCurrentCoords({
-              lat,
-              lng,
-              speed: speedKmh,
-            });
-            setGpsSource("DEVICE_GPS");
-            if (pos.coords.accuracy) {
-              setGpsAccuracy(Math.round(pos.coords.accuracy));
-            }
-
-            // Real-time Geofence proximity check (<120m)
-            const geofence = checkGeofence(lat, lng, DEFAULT_STOPS);
-            if (geofence.insideGeofence && geofence.stop) {
-              if (lastGeofenceStopRef.current !== geofence.stop.id) {
-                lastGeofenceStopRef.current = geofence.stop.id;
-                setGeofenceAlert({ name: geofence.stop.name, dist: geofence.distanceMeters });
-                playBeep(880, "sine", 0.18);
-                setTimeout(() => playBeep(1174, "triangle", 0.35), 200);
-              }
-            } else {
-              lastGeofenceStopRef.current = null;
-            }
-          },
-          (err) => {
-            console.warn("Geolocation warning (falling back to simulated route):", err.message);
-            setGpsSource("SIMULATED");
-            gpsSourceRef.current = "SIMULATED";
-          },
-          { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
-        );
-        watchIdRef.current = watchId;
-      } catch (err) {
-        console.warn("Geolocation watch error:", err);
-        setGpsSource("SIMULATED");
-        gpsSourceRef.current = "SIMULATED";
-      }
-    } else {
-      setGpsSource("SIMULATED");
-      gpsSourceRef.current = "SIMULATED";
+    // Geolocation API (Native Device GPS) if selected
+    if (gpsSourceRef.current === "DEVICE_GPS") {
+      startDeviceGpsWatch();
     }
 
-    // 3-second GPS transmission loop (Real Device GPS or Simulated Fallback)
+    // 3-second GPS transmission loop (Smooth Sangamner corridor simulation or real GPS)
     const interval = setInterval(async () => {
       let lat = coordsRef.current.lat;
       let lng = coordsRef.current.lng;
       let spd = coordsRef.current.speed;
 
-      // Simulated route fallback when native geolocation is denied or unavailable
+      // Simulated corridor progression along the 6 real Sangamner stops
       if (gpsSourceRef.current === "SIMULATED") {
-        const step = simStepRef.current;
         const total = DEFAULT_STOPS.length;
-        const i1 = Math.floor(step) % total;
+        simStepRef.current = (simStepRef.current + 0.15) % total;
+        const step = simStepRef.current;
+        const i1 = Math.floor(step);
         const i2 = (i1 + 1) % total;
-        const frac = step - Math.floor(step);
+        const frac = step - i1;
         const s1 = DEFAULT_STOPS[i1];
         const s2 = DEFAULT_STOPS[i2];
         lat = s1.lat + frac * (s2.lat - s1.lat);
         lng = s1.lng + frac * (s2.lng - s1.lng);
-        spd = 24.0;
-        simStepRef.current += 0.2;
+        spd = 26.0 + Math.round((Math.sin(step * 4) * 4) * 10) / 10;
         setCurrentCoords({ lat, lng, speed: spd });
+
+        // Proximity geofence check (<120m)
+        const geofence = checkGeofence(lat, lng, DEFAULT_STOPS);
+        if (geofence.insideGeofence && geofence.stop) {
+          if (lastGeofenceStopRef.current !== geofence.stop.id) {
+            lastGeofenceStopRef.current = geofence.stop.id;
+            setGeofenceAlert({ name: geofence.stop.name, dist: geofence.distanceMeters });
+            playBeep(880, "sine", 0.18);
+            setTimeout(() => playBeep(1174, "triangle", 0.35), 200);
+          }
+        } else {
+          lastGeofenceStopRef.current = null;
+        }
       }
 
       // Check online connectivity
@@ -465,6 +545,17 @@ export default function DriverPage() {
   const handleArriveAtStop = async (stopId: string, stopName: string) => {
     playBeep(880, "sine", 0.18);
     setTimeout(() => playBeep(1174, "triangle", 0.35), 200);
+    const stopIdx = DEFAULT_STOPS.findIndex((s) => s.id === stopId);
+    if (stopIdx !== -1) {
+      simStepRef.current = stopIdx;
+      const target = DEFAULT_STOPS[stopIdx];
+      coordsRef.current = {
+        lat: target.lat,
+        lng: target.lng,
+        speed: tripActive ? 24.0 : 0,
+      };
+      setCurrentCoords(coordsRef.current);
+    }
     setGeofenceAlert({ name: stopName, dist: 0 });
     try {
       await advanceBusToStop(busId, stopId, DEFAULT_STOPS);
@@ -650,6 +741,45 @@ export default function DriverPage() {
             </div>
           )}
 
+          {/* GPS Telemetry Mode Selector (Demo Simulator vs Real Device GPS) */}
+          <div className="bg-white rounded-2xl p-3 sm:p-4 border-2 border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-black uppercase text-slate-800 tracking-wider flex items-center gap-1.5">
+                <Compass className="w-4 h-4 text-red-600" />
+                लोकेशन स्रोत (Telemetry GPS Source):
+              </span>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                {gpsSource === "SIMULATED"
+                  ? "🚌 संगमनेर कॉरिडॉर ऑटो-सिम्युलेटर सक्रिय (६ थांब्यांवरून आपोआप प्रवास करतो)"
+                  : "🛰️ मोबाईलचे प्रत्यक्ष GPS सक्रिय (खऱ्या वाहनाच्या प्रवासासाठी)"}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => toggleGpsMode("SIMULATED")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                  gpsSource === "SIMULATED"
+                    ? "bg-red-600 text-white shadow-md shadow-red-200"
+                    : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
+                }`}
+              >
+                <span>🚌 Route Simulator (Demo)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleGpsMode("DEVICE_GPS")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                  gpsSource === "DEVICE_GPS"
+                    ? "bg-red-600 text-white shadow-md shadow-red-200"
+                    : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
+                }`}
+              >
+                <span>🛰️ Phone GPS</span>
+              </button>
+            </div>
+          </div>
+
           {/* Giant Big Start/Stop Trip Button */}
           <div>
             {!tripActive ? (
@@ -764,6 +894,94 @@ export default function DriverPage() {
                 <span>Last Fix: <strong className="text-slate-800">{lastPingTime}</strong></span>
               </div>
             </div>
+          </div>
+
+          {/* Real-time Conductor & Passenger Crowd Control */}
+          <div className="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-sm space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-red-600" />
+                <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                  प्रवासी गर्दी व भारमान (Conductor & Passenger Control):
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono font-bold text-slate-700">
+                  {driverOccupancy}% Capacity ({Math.round((driverOccupancy / 100) * 50)}/50 Seats)
+                </span>
+                <span
+                  className={`text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase border ${
+                    driverOccupancy < 50
+                      ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                      : driverOccupancy <= 80
+                      ? "bg-amber-100 text-amber-800 border-amber-300"
+                      : "bg-rose-100 text-rose-800 border-rose-300 animate-pulse"
+                  }`}
+                >
+                  {driverOccupancy < 50 ? "GREEN (कमी)" : driverOccupancy <= 80 ? "YELLOW (मध्यम)" : "RED (पूर्ण भरली)"}
+                </span>
+              </div>
+            </div>
+
+            {/* Quick Crowd Level Buttons & Step Increment */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button
+                type="button"
+                onClick={() => handleSetOccupancy(35)}
+                className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                  driverOccupancy < 50
+                    ? "bg-emerald-600 text-white border-emerald-700 shadow-sm"
+                    : "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200"
+                }`}
+              >
+                <span>🟢 Low (35%)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetOccupancy(65)}
+                className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                  driverOccupancy >= 50 && driverOccupancy <= 80
+                    ? "bg-amber-500 text-white border-amber-600 shadow-sm"
+                    : "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200"
+                }`}
+              >
+                <span>🟡 Med (65%)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetOccupancy(88)}
+                className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                  driverOccupancy > 80
+                    ? "bg-rose-600 text-white border-rose-700 shadow-sm animate-pulse"
+                    : "bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200"
+                }`}
+                title="Triggers Emergency Audio Siren at Depot"
+              >
+                <span>🔴 Overload (88%)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetOccupancy(driverOccupancy + 10)}
+                className="py-2 px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition flex items-center justify-center gap-1"
+              >
+                <span>+5 Board 🚶</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetOccupancy(driverOccupancy - 10)}
+                className="py-2 px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition flex items-center justify-center gap-1"
+              >
+                <span>-5 Deboard 🚪</span>
+              </button>
+            </div>
+
+            {/* Occupancy Banner Notice */}
+            {occupancyNotice && (
+              <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{occupancyNotice}</span>
+              </div>
+            )}
           </div>
 
           {/* Real-time Stop Progression Strip (Driver 1-Tap Arrival Confirmation) */}

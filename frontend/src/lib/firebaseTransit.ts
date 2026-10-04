@@ -321,6 +321,52 @@ export async function updateDriverLocation(
 }
 
 /**
+ * Update bus occupancy in Firebase Realtime Database.
+ * Allows driver/conductor to adjust occupancy manually or simulate passenger flow,
+ * updating crowd levels and triggering depot overload alerts in real-time.
+ */
+export async function updateDriverOccupancy(
+  busId: string,
+  occupancyPct: number,
+  boarded?: number,
+  deboarded?: number
+): Promise<void> {
+  if (!rtdb) return;
+
+  try {
+    await ensureAnonymousAuth();
+  } catch (err) {}
+
+  const busRef = ref(rtdb, `transit_state/buses/${busId}`);
+  let current: any = {};
+  try {
+    const snap = await get(busRef);
+    current = snap.val() || {};
+  } catch (err) {}
+
+  const clampedPct = Math.max(0, Math.min(100, Math.round(occupancyPct)));
+  const crowdLevel = clampedPct < 50 ? "GREEN" : clampedPct <= 80 ? "YELLOW" : "RED";
+
+  const updated: Partial<BusState> = {
+    ...current,
+    bus_id: busId,
+    occupancy_pct: clampedPct,
+    crowd_level: crowdLevel,
+    boarded: boarded !== undefined ? boarded : Math.round((clampedPct / 100) * (current.capacity || 50)),
+    deboarded: deboarded !== undefined ? deboarded : current.deboarded || 0,
+    last_update: Date.now(),
+  };
+
+  try {
+    await set(busRef, updated);
+  } catch (err) {
+    console.warn("[Firebase RTDB] updateDriverOccupancy write error:", err);
+  }
+
+  await syncDepotOverloadAlert(busId, clampedPct, updated.route_short_name || "Sangamner ST ➔ AVCOE");
+}
+
+/**
  * Set Driver Trip Active/Inactive State immediately in Firebase Realtime Database.
  */
 export async function setDriverTripState(
