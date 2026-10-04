@@ -133,6 +133,7 @@ export default function CommuterLivePage() {
   const etaMinutes = activeBus?.etas?.[selectedStopId] ?? 3;
   const occupancy = Math.round(activeBus?.occupancy_pct ?? 45);
   const crowdLevel = activeBus?.crowd_level || "GREEN";
+  const isMoving = (activeBus?.speed || 0) > 1.0;
 
   // Spoken Marathi / English Audio helper
   const handlePlayVoice = () => {
@@ -318,9 +319,11 @@ export default function CommuterLivePage() {
                   </strong>
                 </span>
                 <span className="text-xs text-slate-400 block">
-                  {isMr ? "वेग: " : "Speed: "}
-                  <strong className="text-blue-400">
-                    {activeBus.speed} {isMr ? "किमी/तास" : "km/h"}
+                  {isMr ? "स्थिती: " : "Status: "}
+                  <strong className={isMoving ? "text-emerald-400" : "text-slate-300"}>
+                    {isMoving
+                      ? `${activeBus.speed} ${isMr ? "किमी/तास (धावत आहे)" : "km/h (In Motion)"}`
+                      : isMr ? "थांब्यावर थांबलेली" : "Stationary at Stop"}
                   </strong>
                 </span>
               </div>
@@ -438,9 +441,11 @@ export default function CommuterLivePage() {
                 <span className="text-[10px] text-slate-400 font-bold uppercase block">
                   {isMr ? "थेट स्थिती" : "Status"}
                 </span>
-                <span className="text-xs font-black text-emerald-400 flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                  {isMr ? "मार्ग सुरू आहे" : "Bus In Transit"}
+                <span className="text-xs font-black text-emerald-400 flex items-center gap-1.5">
+                  {isMoving && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />}
+                  {isMoving
+                    ? isMr ? "रस्त्यावर सुरू आहे" : "In Transit"
+                    : isMr ? "स्टँडवर उपलब्ध" : "At ST Stand"}
                 </span>
                 <span className="text-[10px] text-slate-500 block">
                   {isMr ? "संगमनेर आगार नियंत्रण" : "Sangamner ST Depot"}
