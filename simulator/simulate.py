@@ -14,6 +14,7 @@ import sys
 import time
 from typing import List, Dict, Tuple
 import websockets
+import requests
 
 # Fallback stops in case backend package isn't directly on PYTHONPATH
 DEFAULT_STOPS = [
@@ -104,7 +105,26 @@ async def run_simulation(bus_id: str, host: str, speed_multiplier: float, loop: 
                         "ts": now,
                     }
 
-                    await ws.send(json.dumps(payload))
+                    try:
+                        await ws.send(json.dumps(payload))
+                    except Exception:
+                        pass
+
+                    # Direct Firebase Realtime Database Cloud Sync
+                    try:
+                        fb_url = f"https://lalpari-live-default-rtdb.firebaseio.com/transit_state/buses/{bus_id}.json"
+                        fb_payload = {
+                            "lat": round(lat, 6),
+                            "lng": round(lng, 6),
+                            "speed": round(speed, 1),
+                            "trip_active": True,
+                            "status": f"In Transit ({leg_info})",
+                            "last_update": int(now * 1000),
+                        }
+                        requests.patch(fb_url, json=fb_payload, timeout=1.5)
+                    except Exception:
+                        pass
+
                     print(
                         f"[{idx+1:02d}/{len(path)}] Bus {bus_id} at ({lat:.4f}, {lng:.4f}) | "
                         f"Speed: {speed:.1f} km/h | {leg_info}",
