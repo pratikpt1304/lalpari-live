@@ -133,7 +133,8 @@ export default function CommuterLivePage() {
   const etaMinutes = activeBus?.etas?.[selectedStopId] ?? 3;
   const occupancy = Math.round(activeBus?.occupancy_pct ?? 45);
   const crowdLevel = activeBus?.crowd_level || "GREEN";
-  const isMoving = (activeBus?.speed || 0) > 1.0;
+  const isTripActive = Boolean(activeBus?.trip_active);
+  const isMoving = isTripActive || (activeBus?.speed || 0) > 1.0;
 
   // Spoken Marathi / English Audio helper
   const handlePlayVoice = () => {
@@ -256,6 +257,40 @@ export default function CommuterLivePage() {
           </div>
         )}
 
+        {/* Driver Trip Sync Status Banner */}
+        {isTripActive ? (
+          <div className="bg-emerald-950/80 border-2 border-emerald-500/60 p-3 px-4 rounded-2xl flex items-center justify-between text-xs text-emerald-200 shadow-xl shadow-emerald-950/50 animate-pulse">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+              <span className="font-bold">
+                {isMr
+                  ? "चालकाने फेरी सुरू केली आहे — बस थेट नकाशावर ट्रॅक होत आहे!"
+                  : "Driver has started the trip — Live bus tracking in progress!"}
+              </span>
+            </div>
+            <span className="text-[10px] font-mono font-bold bg-emerald-900 px-2.5 py-0.5 rounded-full border border-emerald-600 text-emerald-300">
+              {isMr ? "थेट फेरी" : "LIVE TRIP"}
+            </span>
+          </div>
+        ) : (
+          <div className="bg-slate-900/90 border border-slate-800 p-3 px-4 rounded-2xl flex items-center justify-between text-xs text-slate-300 shadow-md">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-slate-500" />
+              <span>
+                {isMr
+                  ? "बस संगमनेर स्टँडवर सज्ज आहे. चालक फेरी सुरू करताच थेट हालचाल दिसेल."
+                  : "Bus is ready at ST Stand. Live tracking begins when driver starts trip."}
+              </span>
+            </div>
+            <Link
+              href="/driver"
+              className="text-[11px] font-bold text-red-400 hover:text-red-300 underline shrink-0 ml-2"
+            >
+              {isMr ? "चालक मोड" : "Driver Mode"}
+            </Link>
+          </div>
+        )}
+
         {/* 1. MAIN LIVE BUS STATUS CARD */}
         <div className="bg-slate-900 rounded-3xl p-4 sm:p-6 border-2 border-slate-800 shadow-2xl space-y-4">
           {/* Top row: Select Your Stop + GPS Auto-detect */}
@@ -320,9 +355,9 @@ export default function CommuterLivePage() {
                 </span>
                 <span className="text-xs text-slate-400 block">
                   {isMr ? "स्थिती: " : "Status: "}
-                  <strong className={isMoving ? "text-emerald-400" : "text-slate-300"}>
-                    {isMoving
-                      ? isMr ? "रस्त्यावर धावत आहे (थेट GPS)" : "In Transit (Live GPS)"
+                  <strong className={isTripActive ? "text-emerald-400" : "text-slate-300"}>
+                    {isTripActive
+                      ? isMr ? "फेरी सुरू आहे (थेट GPS)" : "Trip Active (Live GPS)"
                       : isMr ? "स्थानकावर थांबलेली (सज्ज)" : "Stationary at Stand"}
                   </strong>
                 </span>
@@ -440,9 +475,9 @@ export default function CommuterLivePage() {
                   {isMr ? "थेट स्थिती" : "Status"}
                 </span>
                 <span className="text-xs font-black text-emerald-400 flex items-center gap-1.5">
-                  {isMoving && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />}
-                  {isMoving
-                    ? isMr ? "रस्त्यावर सुरू आहे" : "In Transit"
+                  {isTripActive && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />}
+                  {isTripActive
+                    ? isMr ? "मार्ग सुरू आहे (LIVE)" : "Trip In Progress (LIVE)"
                     : isMr ? "स्टँडवर उपलब्ध" : "At ST Stand"}
                 </span>
                 <span className="text-[10px] text-slate-500 block">

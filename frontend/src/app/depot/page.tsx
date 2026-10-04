@@ -522,7 +522,7 @@ export default function DepotDashboardPage() {
                         <th className="py-3 px-3">Route</th>
                         <th className="py-3 px-3">Occupancy Bar</th>
                         <th className="py-3 px-3">Next Stop</th>
-                        <th className="py-3 px-3">Speed</th>
+                        <th className="py-3 px-3">Trip Status</th>
                         <th className="py-3 px-3 rounded-r-xl">Action</th>
                       </tr>
                     </thead>
@@ -586,8 +586,17 @@ export default function DepotDashboardPage() {
                             <td className="py-3.5 px-3 text-white font-semibold">
                               {bus.next_stop}
                             </td>
-                            <td className="py-3.5 px-3 font-mono text-slate-300">
-                              {bus.speed} km/h
+                            <td className="py-3.5 px-3">
+                              {bus.trip_active ? (
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                                  ACTIVE
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950 text-slate-400 border border-slate-800">
+                                  AT STAND
+                                </span>
+                              )}
                             </td>
                             <td className="py-3.5 px-3">
                               {isOverloaded ? (

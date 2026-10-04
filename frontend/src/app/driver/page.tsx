@@ -35,6 +35,8 @@ import {
   broadcastIncidentAlert,
   checkGeofence,
   broadcastEmergencySos,
+  setDriverTripState,
+  advanceBusToStop,
 } from "../../lib/firebaseTransit";
 import { DEFAULT_STOPS } from "../../config";
 
@@ -240,6 +242,20 @@ export default function DriverPage() {
     // Acquire Screen WakeLock
     await requestWakeLock();
 
+    // IMMEDIATE Firebase Cloud Sync so Commuters & Depot see it the exact second button is pressed!
+    try {
+      await setDriverTripState(
+        busId,
+        true,
+        "फेरी सुरू आहे (Trip Active)",
+        coordsRef.current.lat,
+        coordsRef.current.lng,
+        DEFAULT_STOPS
+      );
+    } catch (e) {
+      console.warn("Immediate trip start sync note:", e);
+    }
+
     const host = window.location.hostname || "localhost";
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const tokenParam = encodeURIComponent(driverToken || "demo-driver-token");
@@ -371,6 +387,20 @@ export default function DriverPage() {
     // Release Screen WakeLock
     await releaseWakeLock();
 
+    // IMMEDIATE Firebase Cloud Sync so Commuters & Depot see trip stopped!
+    try {
+      await setDriverTripState(
+        busId,
+        false,
+        "स्थानकावर थांबलेली (At Stand)",
+        coordsRef.current.lat,
+        coordsRef.current.lng,
+        DEFAULT_STOPS
+      );
+    } catch (e) {
+      console.warn("Immediate trip stop sync note:", e);
+    }
+
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
@@ -383,6 +413,18 @@ export default function DriverPage() {
       wsRef.current.close();
       wsRef.current = null;
     }
+  };
+
+  const handleArriveAtStop = async (stopId: string, stopName: string) => {
+    playBeep(880, "sine", 0.18);
+    setTimeout(() => playBeep(1174, "triangle", 0.35), 200);
+    setGeofenceAlert({ name: stopName, dist: 0 });
+    try {
+      await advanceBusToStop(busId, stopId, DEFAULT_STOPS);
+    } catch (e) {
+      console.warn("Advance stop error:", e);
+    }
+    setTimeout(() => setGeofenceAlert(null), 5000);
   };
 
   const handleQuickReport = async (msg: string) => {
@@ -666,6 +708,47 @@ export default function DriverPage() {
                 <span>Transmission: <strong>3s Heartbeat</strong></span>
                 <span>Last Fix: <strong className="text-slate-200">{lastPingTime}</strong></span>
               </div>
+            </div>
+          </div>
+
+          {/* Real-time Stop Progression Strip (Driver 1-Tap Arrival Confirmation) */}
+          <div className="bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-800 shadow-xl space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-red-500" />
+                <span className="text-xs font-bold text-white uppercase tracking-wider">
+                  थांबा आगमन नोंदवा (Confirm Arrival at Stop):
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                {tripActive ? "थांब्यावर टॅप करून थेट प्रवाशांना कळवा" : "फेरी सुरू करा"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+              {DEFAULT_STOPS.map((stop, idx) => (
+                <button
+                  type="button"
+                  key={stop.id}
+                  disabled={!tripActive}
+                  onClick={() => handleArriveAtStop(stop.id, stop.name)}
+                  className={`p-2.5 rounded-xl border text-left transition ${
+                    !tripActive
+                      ? "bg-slate-950/50 border-slate-800 text-slate-600 cursor-not-allowed"
+                      : "bg-slate-950 hover:bg-red-600/20 active:scale-95 border-slate-800 hover:border-red-500 text-slate-200"
+                  }`}
+                >
+                  <span className="text-[10px] font-mono text-slate-500 block mb-0.5">
+                    थांबा ०{idx + 1}
+                  </span>
+                  <span className="text-xs font-bold block truncate">
+                    {stop.name}
+                  </span>
+                  <span className="text-[10px] text-emerald-400 font-bold block mt-1">
+                    {tripActive ? "येथे आलो 📍" : "बंद"}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
 

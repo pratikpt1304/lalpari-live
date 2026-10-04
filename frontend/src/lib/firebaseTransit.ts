@@ -182,11 +182,87 @@ export async function updateDriverLocation(
     etas,
     next_stop: nextStop,
     next_stop_id: nextStopId,
-    status: speed > 1.0 ? "In Transit" : "At Stop",
+    trip_active: currentData.trip_active ?? true,
+    status: currentData.status || (speed > 1.0 ? "In Transit" : "At Stop"),
     last_update: Date.now(),
   };
 
   await set(busRef, updatedBus);
+}
+
+/**
+ * Set Driver Trip Active/Inactive State immediately in Firebase Realtime Database.
+ * When Driver taps START TRIP or STOP TRIP, all portals sync instantly.
+ */
+export async function setDriverTripState(
+  busId: string,
+  tripActive: boolean,
+  statusText?: string,
+  lat?: number,
+  lng?: number,
+  stops: Stop[] = DEFAULT_STOPS
+): Promise<void> {
+  if (!rtdb) return;
+
+  const busRef = ref(rtdb, `transit_state/buses/${busId}`);
+  const snap = await get(busRef);
+  const current = snap.val() || {};
+
+  const currentLat = lat ?? current.lat ?? stops[0].lat;
+  const currentLng = lng ?? current.lng ?? stops[0].lng;
+  const { etas, nextStop, nextStopId } = recalculateBusEtas(currentLat, currentLng, tripActive ? 22.0 : 0, stops);
+
+  const updated: Partial<BusState> = {
+    ...current,
+    bus_id: busId,
+    trip_active: tripActive,
+    status: statusText || (tripActive ? "फेरी सुरू आहे (Trip Active)" : "स्थानकावर थांबलेली (At Stand)"),
+    lat: currentLat,
+    lng: currentLng,
+    speed: tripActive ? (current.speed || 0) : 0,
+    etas,
+    next_stop: nextStop,
+    next_stop_id: nextStopId,
+    last_update: Date.now(),
+  };
+
+  await set(busRef, updated);
+}
+
+/**
+ * Advance bus to a specific stop immediately.
+ * Allows driver to tap any stop to announce arrival or sync during demo.
+ */
+export async function advanceBusToStop(
+  busId: string,
+  stopId: string,
+  stops: Stop[] = DEFAULT_STOPS
+): Promise<void> {
+  if (!rtdb) return;
+
+  const targetStop = stops.find((s) => s.id === stopId);
+  if (!targetStop) return;
+
+  const busRef = ref(rtdb, `transit_state/buses/${busId}`);
+  const snap = await get(busRef);
+  const current = snap.val() || {};
+
+  const { etas, nextStop, nextStopId } = recalculateBusEtas(targetStop.lat, targetStop.lng, 25.0, stops);
+
+  const updated: Partial<BusState> = {
+    ...current,
+    bus_id: busId,
+    trip_active: true,
+    lat: targetStop.lat,
+    lng: targetStop.lng,
+    status: `थांब्यावर: ${targetStop.name}`,
+    etas,
+    next_stop: nextStop,
+    next_stop_id: nextStopId,
+    last_update: Date.now(),
+  };
+
+  await set(busRef, updated);
 }
 
 /**

@@ -25,6 +25,7 @@ export interface BusState {
   next_stop: string;
   next_stop_id: string;
   status: string;
+  trip_active?: boolean;
   last_update: number;
 }
 

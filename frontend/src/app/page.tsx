@@ -65,7 +65,8 @@ export default function LandingPage() {
   // Get active bus from real Firebase data
   const busList = Object.values(buses);
   const activeBus = busList[0] || DEFAULT_BUSES["MH-17-4521"];
-  const isMoving = activeBus?.speed > 1.0;
+  const isTripActive = Boolean(activeBus?.trip_active);
+  const isMoving = isTripActive || (activeBus?.speed || 0) > 1.0;
   const currentEta = activeBus?.etas?.[selectedStopId] ?? 3.0;
   const crowdLevel = activeBus?.crowd_level || "GREEN";
 
@@ -190,7 +191,7 @@ export default function LandingPage() {
 
                   <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping mr-1.5" />
-                    {isMoving ? (isMr ? "रस्त्यावर सुरू" : "IN MOTION") : (isMr ? "स्टँडवर उपलब्ध" : "AT STAND")}
+                    {isTripActive ? (isMr ? "मार्ग सुरू आहे (LIVE)" : "TRIP ACTIVE") : (isMr ? "स्टँडवर उपलब्ध" : "AT STAND")}
                   </span>
                 </div>
 
