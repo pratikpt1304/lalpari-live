@@ -271,15 +271,15 @@ export default function DriverPage() {
       try {
         const watchId = navigator.geolocation.watchPosition(
           (pos) => {
-            const speedKmh = pos.coords.speed ? pos.coords.speed * 3.6 : 22.0;
+            const rawSpeed = pos.coords.speed;
+            const speedKmh = rawSpeed !== null && rawSpeed !== undefined && !isNaN(rawSpeed) ? Math.max(0, Math.round(rawSpeed * 3.6)) : 0;
             const lat = pos.coords.latitude;
             const lng = pos.coords.longitude;
-            const speed = Math.round(speedKmh);
 
             setCurrentCoords({
               lat,
               lng,
-              speed,
+              speed: speedKmh,
             });
             setGpsSource("DEVICE_GPS");
             if (pos.coords.accuracy) {
@@ -292,7 +292,6 @@ export default function DriverPage() {
               if (lastGeofenceStopRef.current !== geofence.stop.id) {
                 lastGeofenceStopRef.current = geofence.stop.id;
                 setGeofenceAlert({ name: geofence.stop.name, dist: geofence.distanceMeters });
-                // Play distinctive dual-tone arrival chime
                 playBeep(880, "sine", 0.18);
                 setTimeout(() => playBeep(1174, "triangle", 0.35), 200);
               }
@@ -301,44 +300,21 @@ export default function DriverPage() {
             }
           },
           (err) => {
-            console.warn("Geolocation fallback:", err.message);
-            setGpsSource("SIMULATED");
+            console.warn("Geolocation warning:", err.message);
           },
-          { enableHighAccuracy: true, maximumAge: 1000, timeout: 5000 }
+          { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
         );
         watchIdRef.current = watchId;
       } catch (err) {
-        setGpsSource("SIMULATED");
+        console.warn("Geolocation watch error:", err);
       }
-    } else {
-      setGpsSource("SIMULATED");
     }
 
-    // 3-second GPS transmission loop (Firebase Cloud RTDB + Local WS)
-    let simStep = 0;
+    // 3-second GPS transmission loop (Real Device Data Only)
     const interval = setInterval(async () => {
-      let lat = coordsRef.current.lat;
-      let lng = coordsRef.current.lng;
-      let spd = coordsRef.current.speed;
-
-      if (gpsSource === "SIMULATED" || spd === 0) {
-        simStep += 1;
-        lat = 19.5768 + (simStep * 0.0012) % 0.045;
-        lng = 74.2085 - (simStep * 0.0008) % 0.030;
-        spd = 28.5;
-        setCurrentCoords({ lat, lng, speed: spd });
-
-        // Geofence check during simulation
-        const geofence = checkGeofence(lat, lng, DEFAULT_STOPS);
-        if (geofence.insideGeofence && geofence.stop) {
-          if (lastGeofenceStopRef.current !== geofence.stop.id) {
-            lastGeofenceStopRef.current = geofence.stop.id;
-            setGeofenceAlert({ name: geofence.stop.name, dist: geofence.distanceMeters });
-            playBeep(880, "sine", 0.18);
-            setTimeout(() => playBeep(1174, "triangle", 0.35), 200);
-          }
-        }
-      }
+      const lat = coordsRef.current.lat;
+      const lng = coordsRef.current.lng;
+      const spd = coordsRef.current.speed;
 
       // Check online connectivity
       const onlineNow = typeof navigator !== "undefined" ? navigator.onLine : true;
@@ -610,25 +586,29 @@ export default function DriverPage() {
             )}
           </div>
 
-          {/* In-Cab Digital Instruments & Telemetry HUD */}
+          {/* In-Cab Driver Trip & GPS Status */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            {/* Digital Speedometer Gauge (4 cols) */}
-            <div className="md:col-span-4 bg-slate-900 rounded-3xl p-5 border border-slate-800 flex flex-col items-center justify-center text-center shadow-xl relative overflow-hidden">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                <Gauge className="w-4 h-4 text-blue-400" />
-                <span>Cruising Speed</span>
+            {/* Real Trip Status Card (4 cols) */}
+            <div className="md:col-span-4 bg-slate-900 rounded-3xl p-5 border border-slate-800 flex flex-col justify-between shadow-xl">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <Bus className="w-4 h-4 text-red-500" />
+                <span>फेरी स्थिती (Trip Status)</span>
               </div>
 
-              <div className="my-2">
-                <span className="text-5xl sm:text-6xl font-black text-white font-mono tracking-tight">
-                  {currentCoords.speed}
+              <div className="my-3">
+                <span className={`text-xl font-black block ${tripActive ? "text-emerald-400" : "text-slate-300"}`}>
+                  {tripActive ? "सफर सुरू आहे (LIVE)" : "सफर थांबलेली (IDLE)"}
                 </span>
-                <span className="text-sm font-bold text-slate-400 block mt-0.5">km/h</span>
+                <span className="text-xs text-slate-400 mt-1 block">
+                  {tripActive
+                    ? "प्रवाशांना नकाशावर थेट स्थान दिसत आहे"
+                    : "सुरू करण्यासाठी वर दिलेले हिरवे बटण दाबा"}
+                </span>
               </div>
 
-              <div className="w-full bg-slate-950 p-2 rounded-xl border border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
-                <span>Speed Floor: <strong>8 km/h</strong></span>
-                <span className="text-emerald-400">Smoothed Moving Avg</span>
+              <div className="w-full bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-xs flex items-center justify-between">
+                <span className="text-slate-400">मार्ग:</span>
+                <span className="font-bold text-red-400">रूट १ (६ थांबे)</span>
               </div>
             </div>
 

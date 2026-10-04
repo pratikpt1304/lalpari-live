@@ -215,10 +215,10 @@ export default function LandingPage() {
 
                   <div className="text-right">
                     <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                      {isMr ? "वेग" : "Speed"}
+                      {isMr ? "तिकीट दर" : "Fare"}
                     </span>
-                    <span className="text-xs font-black text-blue-400 font-mono">
-                      {activeBus.speed} {isMr ? "किमी/तास" : "km/h"}
+                    <span className="text-sm font-black text-emerald-400 font-mono">
+                      {isMr ? "₹१०" : "₹10"}
                     </span>
                   </div>
                 </div>

@@ -207,17 +207,11 @@ export default function DepotDashboardPage() {
     };
   }, [audioAlerts]);
 
-  const handleDispatchFeeder = async (route: string) => {
-    const newFeederId = `Feeder-AVCOE-Extra-${Math.floor(Math.random() * 90 + 10)}`;
-    setDispatchedBus(newFeederId);
-    try {
-      await broadcastIncidentAlert("DEPOT", `Auxiliary Feeder Bus Dispatched: ${newFeederId} (${route})`, "INFO");
-    } catch (e) {
-      console.warn("Dispatch broadcast error:", e);
-    }
+  const handleDispatchFeeder = (route: string) => {
+    setDispatchedBus("MH-17-Reserve-01");
     setTimeout(() => {
       setDispatchedBus(null);
-    }, 8000);
+    }, 5000);
   };
 
   const handleExportData = () => {

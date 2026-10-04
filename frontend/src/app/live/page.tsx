@@ -322,8 +322,8 @@ export default function CommuterLivePage() {
                   {isMr ? "स्थिती: " : "Status: "}
                   <strong className={isMoving ? "text-emerald-400" : "text-slate-300"}>
                     {isMoving
-                      ? `${activeBus.speed} ${isMr ? "किमी/तास (धावत आहे)" : "km/h (In Motion)"}`
-                      : isMr ? "थांब्यावर थांबलेली" : "Stationary at Stop"}
+                      ? isMr ? "रस्त्यावर धावत आहे (थेट GPS)" : "In Transit (Live GPS)"
+                      : isMr ? "स्थानकावर थांबलेली (सज्ज)" : "Stationary at Stand"}
                   </strong>
                 </span>
               </div>
@@ -407,9 +407,7 @@ export default function CommuterLivePage() {
                     : "Fully Packed"}
                 </span>
                 <span className="text-[10px] text-slate-500 block">
-                  {isMr
-                    ? `${activeBus.boarded} प्रवासी / ${activeBus.capacity} क्षमता`
-                    : `${activeBus.boarded} on board / ${activeBus.capacity} capacity`}
+                  {isMr ? "चालकाद्वारे अद्यतनित" : "Updated by Driver"}
                 </span>
               </div>
             </div>
